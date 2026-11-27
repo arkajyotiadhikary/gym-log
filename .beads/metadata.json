@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "gym",
+  "project_id": "f6c40302-dce8-4d93-af7a-58de5a9320a9"
+}
