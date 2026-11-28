@@ -17,9 +17,9 @@ export async function migrate(sqlite: SQLiteDatabase): Promise<void> {
   await sqlite.execAsync('PRAGMA foreign_keys = ON');
   const row = await sqlite.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   const current = row?.user_version ?? 0;
-  for (let version = current + 1; version <= MIGRATIONS.length; version++) {
-    const run = MIGRATIONS[version - 1];
-    if (run === undefined) continue;
+  for (const [index, run] of MIGRATIONS.entries()) {
+    const version = index + 1;
+    if (version <= current) continue;
     // Not withExclusiveTransactionAsync: it does not work in the browser.
     await sqlite.withTransactionAsync(async () => {
       await run(sqlite);

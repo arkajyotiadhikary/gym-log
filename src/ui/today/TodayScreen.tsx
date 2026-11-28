@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { TodayExercise, TodayRow, TodayView } from '@/logic/today';
 import { Footer } from '@/ui/Footer';
 import { ChevronDownIcon } from '@/ui/icons';
-import { Placeholder } from '@/ui/Placeholder';
+import { MessageScreen } from '@/ui/MessageScreen';
 import { PrimaryButton } from '@/ui/PrimaryButton';
 import { fonts, useTheme } from '@/ui/theme';
 
@@ -23,10 +23,10 @@ export function TodayScreen() {
 
   if (state.kind === 'loading') return <View style={[styles.screen, { backgroundColor: theme.ground }]} />;
   if (state.kind === 'noActiveProgram') {
-    return <Placeholder title="Today" note="No program is active. Pick one in Programs." />;
+    return <MessageScreen title="Today" note="No program is active. Pick one in Programs." />;
   }
   if (state.kind === 'noDays') {
-    return <Placeholder title="Today" note={`${state.programName} has no days yet. Add one in Programs.`} />;
+    return <MessageScreen title="Today" note={`${state.programName} has no days yet. Add one in Programs.`} />;
   }
   if (state.kind === 'summary') {
     const { nextDay } = state.summary;

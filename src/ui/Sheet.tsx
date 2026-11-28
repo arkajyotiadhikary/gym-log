@@ -5,11 +5,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts, useTheme } from '@/ui/theme';
 
 /** A panel at the bottom of the screen. Tapping outside it, or the back button, closes it. */
-export function Sheet(props: { visible: boolean; title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet(props: { title: string; onClose: () => void; children: ReactNode }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={props.visible} transparent animationType="fade" onRequestClose={props.onClose}>
+    <Modal visible transparent animationType="fade" onRequestClose={props.onClose}>
       {/* Keeps a sheet with a text field above the keyboard. */}
       <KeyboardAvoidingView behavior="padding" style={styles.fill}>
         <Pressable

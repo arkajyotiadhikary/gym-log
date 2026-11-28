@@ -5,9 +5,7 @@ import type { DayExerciseDraft } from '@/logic/programDraft';
 import { PrimaryButton } from '@/ui/PrimaryButton';
 import { QuietButton } from '@/ui/QuietButton';
 import { Sheet } from '@/ui/Sheet';
-import { Stepper } from '@/ui/Stepper';
-
-const WEIGHT_STEP_KG = 2.5;
+import { Stepper, WEIGHT_STEP_KG } from '@/ui/Stepper';
 
 type Targets = Omit<DayExerciseDraft, 'exerciseId'>;
 
@@ -21,7 +19,7 @@ export function ExerciseTargetSheet(props: {
 }) {
   const [targets, setTargets] = useState<Targets>(props.initial);
   return (
-    <Sheet visible title={props.title} onClose={props.onClose}>
+    <Sheet title={props.title} onClose={props.onClose}>
       <Stepper
         label="Sets"
         value={String(targets.targetSets)}

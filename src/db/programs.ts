@@ -229,7 +229,7 @@ export function saveProgram(
         await sqlite.runAsync('UPDATE ProgramDay SET position = ? WHERE id = ?', position, dayId);
       }
       for (const [index, day] of plan.days.entries()) {
-        await saveDay(sqlite, programId, day, positions.kept[index] ?? 2 * index);
+        await saveDay(sqlite, programId, day, positions.kept[index]);
       }
 
       const hidden = new Set(plan.hideDays);

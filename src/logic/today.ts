@@ -195,7 +195,7 @@ export function buildExercises(workout: TodayWorkout, draft: TodayDraft): TodayE
 }
 
 /**
- * Joins the stored workout with the unsaved draft. This is the only place the two meet.
+ * Joins the stored workout with the unsaved draft into what the Today screen shows.
  * Rows per exercise = the largest of: pre-fill length (0 for off-plan exercises), highest logged setIndex + 1,
  * highest held setIndex + 1, and draft.minRows.
  */

@@ -4,9 +4,7 @@ import { formatWeight } from '@/logic/delta';
 import type { SetNumbers } from '@/logic/types';
 import { PrimaryButton } from '@/ui/PrimaryButton';
 import { Sheet } from '@/ui/Sheet';
-import { Stepper } from '@/ui/Stepper';
-
-const WEIGHT_STEP_KG = 2.5;
+import { Stepper, WEIGHT_STEP_KG } from '@/ui/Stepper';
 
 /** Changes a set's weight and reps with steppers. "Save set" also marks the set done. */
 export function SetEditorSheet(props: {
@@ -17,7 +15,7 @@ export function SetEditorSheet(props: {
 }) {
   const [numbers, setNumbers] = useState(props.initial);
   return (
-    <Sheet visible title={props.title} onClose={props.onClose}>
+    <Sheet title={props.title} onClose={props.onClose}>
       <Stepper
         label="Weight"
         value={formatWeight(numbers.weightKg)}

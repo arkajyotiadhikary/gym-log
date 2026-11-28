@@ -35,7 +35,7 @@ export function ExercisePickerSheet(props: {
   if (mode.kind === 'form') {
     const { exercise } = mode;
     return (
-      <Sheet visible title={exercise === null ? 'New exercise' : 'Edit exercise'} onClose={props.onClose}>
+      <Sheet title={exercise === null ? 'New exercise' : 'Edit exercise'} onClose={props.onClose}>
         <ExerciseForm
           exercise={exercise}
           onSubmit={async (input) => {
@@ -55,7 +55,7 @@ export function ExercisePickerSheet(props: {
 
   if (mode.kind === 'confirmDelete') {
     return (
-      <Sheet visible title={`Delete ${mode.exercise.name}?`} onClose={props.onClose}>
+      <Sheet title={`Delete ${mode.exercise.name}?`} onClose={props.onClose}>
         <Text style={[styles.note, { color: theme.muted }]}>
           If you have logged sets of it, it is only hidden from this list and its history stays in Progress.
         </Text>
@@ -73,7 +73,7 @@ export function ExercisePickerSheet(props: {
   }
 
   return (
-    <Sheet visible title={`Add to ${props.dayName}`} onClose={props.onClose}>
+    <Sheet title={`Add to ${props.dayName}`} onClose={props.onClose}>
       <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
         {props.exercises.map((exercise, index) => {
           const added = props.inDay.has(exercise.id);

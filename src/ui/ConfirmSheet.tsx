@@ -14,7 +14,7 @@ export function ConfirmSheet(props: {
 }) {
   const theme = useTheme();
   return (
-    <Sheet visible title={props.title} onClose={props.onClose}>
+    <Sheet title={props.title} onClose={props.onClose}>
       <Text style={[styles.note, { color: theme.muted }]}>{props.note}</Text>
       <PrimaryButton label={props.actionLabel} onPress={props.onConfirm} />
     </Sheet>

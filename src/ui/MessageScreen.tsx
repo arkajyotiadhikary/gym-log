@@ -3,8 +3,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { fonts, useTheme } from '@/ui/theme';
 
-/** Stand-in for a screen that is not built yet. */
-export function Placeholder(props: { title: string; note: string }) {
+/** A screen that has only a title and one line to say: an empty state or a bad link. */
+export function MessageScreen(props: { title: string; note: string }) {
   const theme = useTheme();
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.ground }]}>

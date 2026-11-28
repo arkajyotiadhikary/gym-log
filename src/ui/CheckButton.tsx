@@ -4,14 +4,13 @@ import { CheckIcon } from '@/ui/icons';
 import { minTouch, useTheme } from '@/ui/theme';
 
 /** The round button that marks a set done. Filled with the accent colour when done. */
-export function CheckButton(props: { done: boolean; label: string; onPress?: () => void }) {
+export function CheckButton(props: { done: boolean; label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="checkbox"
       accessibilityLabel={props.label}
-      accessibilityState={{ checked: props.done, disabled: props.onPress === undefined }}
-      disabled={props.onPress === undefined}
+      accessibilityState={{ checked: props.done }}
       onPress={props.onPress}
       style={({ pressed }) => [
         styles.button,

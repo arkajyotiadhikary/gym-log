@@ -2,6 +2,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { fonts, useTheme } from '@/ui/theme';
 
+/** How much one tap on a weight stepper adds or takes away. */
+export const WEIGHT_STEP_KG = 2.5;
+
 /** A labelled number with a minus and a plus button. Numbers are never typed. */
 export function Stepper(props: {
   label: string;

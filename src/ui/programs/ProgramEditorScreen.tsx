@@ -81,8 +81,8 @@ export function ProgramEditorScreen(props: { programId: ProgramId | null }) {
               </Text>
               {state.draft.days.map((day, index) => (
                 <DayCard
-                  // A new day has no id yet, so its place in the list has to identify it.
-                  key={day.id ?? `new-${index}`}
+                  // Every field of a day comes from the draft, so its place in the list is a safe key.
+                  key={index}
                   day={day}
                   placeholder={defaultDayName(index)}
                   exerciseNames={byId}

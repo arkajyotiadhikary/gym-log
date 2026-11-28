@@ -60,9 +60,18 @@ export function removeDay(draft: ProgramDraft, dayIndex: number): ProgramDraft {
   return { ...draft, days: draft.days.filter((_, i) => i !== dayIndex) };
 }
 
-/** How an exercise starts in a day: 3 sets of 8 at 20 kg, or at 0 kg for a bodyweight exercise. */
+const START_SETS = 3;
+const START_REPS = 8;
+const START_WEIGHT_KG = 20;
+
+/** How an exercise starts in a day. A bodyweight exercise starts at 0 kg. */
 export function newDayExercise(exercise: { id: ExerciseId; isBodyweight: boolean }): DayExerciseDraft {
-  return { exerciseId: exercise.id, targetSets: 3, targetReps: 8, startWeightKg: exercise.isBodyweight ? 0 : 20 };
+  return {
+    exerciseId: exercise.id,
+    targetSets: START_SETS,
+    targetReps: START_REPS,
+    startWeightKg: exercise.isBodyweight ? 0 : START_WEIGHT_KG,
+  };
 }
 
 /** An exercise is in a day once at most: adding it again changes nothing. */
@@ -123,7 +132,7 @@ export function applyBodyweightSwitch(draft: ProgramDraft, exerciseId: ExerciseI
       exercises: day.exercises.map((e) => {
         if (e.exerciseId !== exerciseId) return e;
         if (isBodyweight) return { ...e, startWeightKg: 0 };
-        return e.startWeightKg === 0 ? { ...e, startWeightKg: 20 } : e;
+        return e.startWeightKg === 0 ? { ...e, startWeightKg: START_WEIGHT_KG } : e;
       }),
     })),
   };

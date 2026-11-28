@@ -14,7 +14,7 @@ export function DayPickerSheet(props: {
 }) {
   const theme = useTheme();
   return (
-    <Sheet visible title={props.title} onClose={props.onClose}>
+    <Sheet title={props.title} onClose={props.onClose}>
       {props.days.map((day, index) => (
         <Pressable
           key={day.id}
