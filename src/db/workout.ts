@@ -1,4 +1,5 @@
 import { nextDay } from '@/logic/nextDay';
+import { summarize, type WorkoutSummary } from '@/logic/summary';
 import type { TodayData } from '@/logic/today';
 import type {
   DayId,
@@ -279,4 +280,66 @@ async function openSession(db: Db, dayId: DayId): Promise<number> {
     Date.now(),
   );
   return inserted.lastInsertRowId;
+}
+
+/**
+ * Shows another day. With no open session it opens an empty one for dayId, so the choice survives
+ * a reload. With an open session it moves that session to dayId; its logged sets come along and
+ * show as off-plan when their exercise is not in that day.
+ */
+export function switchDay(db: Db, dayId: DayId): Promise<void> {
+  const sqlite = raw(db);
+  return serial(() =>
+    sqlite.withTransactionAsync(async () => {
+      const open = await sqlite.getFirstAsync<{ id: number }>('SELECT id FROM Session WHERE finishedAt IS NULL');
+      if (open === null) {
+        await openSession(db, dayId);
+        return;
+      }
+      const moved = await sqlite.runAsync(
+        `UPDATE Session SET dayId = $day,
+           dayName = (SELECT name FROM ProgramDay WHERE id = $day),
+           programName = (SELECT p.name FROM ProgramDay d JOIN Program p ON p.id = d.programId WHERE d.id = $day)
+         WHERE id = $id AND EXISTS (SELECT 1 FROM ProgramDay WHERE id = $day)`,
+        { $id: open.id, $day: dayId },
+      );
+      if (moved.changes === 0) throw new InvariantError(`Day ${dayId} does not exist.`);
+    }),
+  );
+}
+
+/**
+ * Ends the open workout. With checked sets: builds the summary, refreshes the session's name
+ * copies and sets finishedAt. With none (or no open session): deletes the session, so the next
+ * day does not move.
+ */
+export function finishWorkout(
+  db: Db,
+): Promise<{ kind: 'finished'; summary: WorkoutSummary } | { kind: 'discarded' }> {
+  const sqlite = raw(db);
+  return serial(async () => {
+    let result: { kind: 'finished'; summary: WorkoutSummary } | { kind: 'discarded' } = { kind: 'discarded' };
+    await sqlite.withTransactionAsync(async () => {
+      const before = await loadToday(db);
+      if (before.kind !== 'ready' || before.workout.sessionId === null) return;
+      const sessionId = before.workout.sessionId;
+      if (before.workout.logged.length === 0) {
+        await sqlite.runAsync('DELETE FROM Session WHERE id = ?', sessionId);
+        return;
+      }
+      await sqlite.runAsync(
+        `UPDATE Session SET finishedAt = ?, dayName = ?, programName = ? WHERE id = ?`,
+        Date.now(),
+        before.workout.day.name,
+        before.programName,
+        sessionId,
+      );
+      // The summary compares against the history from before this session was finished;
+      // the next day is whatever Today shows once it is.
+      const after = await loadToday(db);
+      const next = after.kind === 'ready' ? { id: after.workout.day.id, name: after.workout.day.name } : null;
+      result = { kind: 'finished', summary: summarize(before.workout, next) };
+    });
+    return result;
+  });
 }

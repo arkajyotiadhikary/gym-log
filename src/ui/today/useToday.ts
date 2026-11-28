@@ -2,7 +2,8 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 
 import { useDb } from '@/db/database';
-import { loadToday, logSet, unlogSet } from '@/db/workout';
+import { finishWorkout, loadToday, logSet, switchDay, unlogSet } from '@/db/workout';
+import type { WorkoutSummary } from '@/logic/summary';
 import {
   addRow,
   buildTodayView,
@@ -14,14 +15,16 @@ import {
   type TodayRow,
   type TodayView,
 } from '@/logic/today';
-import type { SetNumbers } from '@/logic/types';
+import type { DayId, SetNumbers } from '@/logic/types';
 import { tick } from '@/ui/haptics';
 
 export type TodayState =
   | { kind: 'loading' }
   | { kind: 'noActiveProgram' }
   | { kind: 'noDays'; programName: string }
-  | { kind: 'ready'; view: TodayView };
+  | { kind: 'ready'; view: TodayView }
+  /** Shown after Finish, until the next day is started. */
+  | { kind: 'summary'; summary: WorkoutSummary };
 
 export type TodayActions = {
   /** Marks the row done at its shown numbers, or undoes it if it is done. */
@@ -29,6 +32,11 @@ export type TodayActions = {
   /** Marks the row done at the given numbers. */
   save: (exercise: TodayExercise, row: TodayRow, numbers: SetNumbers) => void;
   addSet: (exercise: TodayExercise) => void;
+  /** Shows another day. Checked sets move along with the workout. */
+  pickDay: (dayId: DayId) => void;
+  finish: () => void;
+  /** Leaves the summary; Today already shows the next day. */
+  startNext: () => void;
 };
 
 /** The Today screen's data and actions: the stored workout joined with the unsaved draft. */
@@ -36,6 +44,7 @@ export function useToday(): { state: TodayState; actions: TodayActions } {
   const db = useDb();
   const [data, setData] = useState<TodayData | null>(null);
   const [draft, setDraft] = useState<TodayDraft>(emptyDraft);
+  const [summary, setSummary] = useState<WorkoutSummary | null>(null);
   // Only the newest load may land, so a slow early read cannot overwrite a later one.
   const loadCounter = useRef(0);
 
@@ -77,7 +86,28 @@ export function useToday(): { state: TodayState; actions: TodayActions } {
       const last = exercise.rows[exercise.rows.length - 1];
       setDraft((d) => addRow(d, exercise.exerciseId, last === undefined ? 0 : last.setIndex + 1));
     },
+    pickDay(dayId) {
+      if (view === null || dayId === view.dayId) return;
+      setDraft(emptyDraft);
+      void switchDay(db, dayId).finally(reload);
+    },
+    finish() {
+      setDraft(emptyDraft);
+      void finishWorkout(db)
+        .then((result) => {
+          if (result.kind === 'finished') {
+            tick();
+            setSummary(result.summary);
+          }
+        })
+        .finally(reload);
+    },
+    startNext() {
+      setSummary(null);
+    },
   };
+
+  if (summary !== null) return { state: { kind: 'summary', summary }, actions };
 
   if (data === null) return { state: { kind: 'loading' }, actions };
   if (data.kind === 'noActiveProgram') return { state: { kind: 'noActiveProgram' }, actions };
