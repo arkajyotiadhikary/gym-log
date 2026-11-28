@@ -21,7 +21,7 @@ export function ExerciseCard(props: { exercise: TodayExercise }) {
             style={[styles.row, index > 0 && { borderTopWidth: 1, borderTopColor: theme.line }]}>
             <Text style={[styles.setNumber, { color: theme.muted }]}>{index + 1}</Text>
             <SetNumbersText row={row} />
-            <CheckButton done={row.done} label={`Set ${index + 1} done`} />
+            <CheckButton done={row.done} label={`Set ${index + 1}`} />
           </View>
         ))}
       </View>

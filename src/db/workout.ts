@@ -169,13 +169,16 @@ export async function loadToday(db: Db): Promise<TodayData> {
     );
     const anyDay = setsByExercise(
       await sqlite.getAllAsync<{ exerciseId: number; weightKg: number; reps: number }>(
-        `SELECT l.exerciseId, l.weightKg, l.reps FROM SetLog l
-         WHERE l.exerciseId IN (${placeholders(exerciseIds.length)})
-           AND l.sessionId = (
-             SELECT s.id FROM SetLog l2 JOIN Session s ON s.id = l2.sessionId
-             WHERE l2.exerciseId = l.exerciseId AND s.finishedAt IS NOT NULL
-             ORDER BY s.finishedAt DESC, s.id DESC LIMIT 1
-           )
+        // The latest finished session is picked once per exercise, then its sets are joined in.
+        `WITH last AS (
+           SELECT e.id AS exerciseId,
+                  (SELECT s.id FROM SetLog l2 JOIN Session s ON s.id = l2.sessionId
+                   WHERE l2.exerciseId = e.id AND s.finishedAt IS NOT NULL
+                   ORDER BY s.finishedAt DESC, s.id DESC LIMIT 1) AS sessionId
+           FROM Exercise e WHERE e.id IN (${placeholders(exerciseIds.length)})
+         )
+         SELECT l.exerciseId, l.weightKg, l.reps
+         FROM SetLog l JOIN last ON l.exerciseId = last.exerciseId AND l.sessionId = last.sessionId
          ORDER BY l.exerciseId, l.setIndex`,
         exerciseIds,
       ),

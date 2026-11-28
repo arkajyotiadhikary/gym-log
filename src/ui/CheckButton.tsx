@@ -8,7 +8,7 @@ export function CheckButton(props: { done: boolean; label: string; onPress?: () 
   const theme = useTheme();
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole="checkbox"
       accessibilityLabel={props.label}
       accessibilityState={{ checked: props.done, disabled: props.onPress === undefined }}
       disabled={props.onPress === undefined}

@@ -32,7 +32,9 @@ npx expo export --platform web   # proves the web build bundles
 - Data survives a page reload: the browser keeps the database in the site's private file storage
   (seen in Chromium: reloading does not seed a second program). Clearing site data, or serving the
   app from another port, starts again from the seeded sample program.
-- Two tabs on the same database at once are not tested. Use one tab.
+- Use one tab. A second tab on the same browser profile cannot open the database while the first
+  is open, and shows a blank screen (seen in Chromium: "Access Handles cannot be created if there
+  is another open Access Handle"). The first tab keeps working. Close the extra tab and reload.
 - Browsers have no haptics, so the tick on a finished set cannot be felt there.
 
 ## Folders

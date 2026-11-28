@@ -564,9 +564,8 @@ Settled since the sketch:
 - Picking a different day after checking sets moves those sets along with the workout. Nothing is
   thrown away and no dialog is shown (user, 2026-11-28). The prototype's silent discard is not copied.
 
-Still open:
+Answered during the build:
 
-- Does browser data survive a page reload? The package's web worker uses a file-backed store
-  (`AccessHandlePoolVFS`; inferred from `web/worker.ts`, not run), which suggests yes. Run in milestone
-  (a). The browser is for testing only, so "no" changes nothing in the design.
-- Can two browser tabs open the same database at once? Not known; test in one tab.
+- Answered in milestone (a), seen in Chromium: browser data survives a page reload (the database is
+  kept in the site's private file storage). A second tab cannot open the database while the first is
+  open and shows a blank screen; the first tab keeps working. Both are noted in `README.md`.
