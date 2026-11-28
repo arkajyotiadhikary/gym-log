@@ -154,10 +154,11 @@ async function saveDay(sqlite: Sqlite, programId: ProgramId, day: DayDraft, posi
 }
 
 /**
- * Stores the draft in one transaction, following planProgramSave: a removed day is hidden when it
- * has a finished session or an open one with checked sets, else deleted. Throws InvariantError when the draft is not
- * valid: names empty after trimming, a target below 1, a weight below 0, or an exercise twice in
- * a day. A new program becomes active only when no program is active.
+ * Stores the draft in one transaction, following planProgramSave. A removed day is hidden when it
+ * has a finished session or an open one with checked sets, else it is deleted. Throws
+ * InvariantError when the draft is not valid: a name empty after trimming, a target below 1, a
+ * weight below 0, or an exercise twice in a day. A new program becomes active only when no
+ * program is active.
  */
 export function saveProgram(
   db: Db,
@@ -199,12 +200,18 @@ export function saveProgram(
       }
 
       const now = Date.now();
+      // A removed day must leave Today, so an empty day pick on it goes too. A workout with checked sets stays.
+      for (const dayId of [...plan.hideDays, ...plan.deleteDays]) {
+        await sqlite.runAsync(
+          `DELETE FROM Session WHERE dayId = ? AND finishedAt IS NULL
+           AND NOT EXISTS (SELECT 1 FROM SetLog WHERE sessionId = Session.id)`,
+          dayId,
+        );
+      }
       for (const dayId of plan.hideDays) {
         await sqlite.runAsync('UPDATE ProgramDay SET archivedAt = ? WHERE id = ?', now, dayId);
       }
       for (const dayId of plan.deleteDays) {
-        // Only an empty open workout can still point at a day without history.
-        await sqlite.runAsync('DELETE FROM Session WHERE dayId = ? AND finishedAt IS NULL', dayId);
         await sqlite.runAsync('DELETE FROM ProgramDay WHERE id = ?', dayId);
       }
 
@@ -256,7 +263,10 @@ export function setActiveProgram(db: Db, programId: ProgramId): Promise<void> {
   );
 }
 
-/** Hidden if any of its days has a session, else deleted with its days. Either way it stops being active. */
+/**
+ * Hidden if any of its days has a finished session or an open one with checked sets, else deleted
+ * with its days. Either way it stops being active.
+ */
 export function deleteProgram(db: Db, programId: ProgramId): Promise<'deleted' | 'hidden'> {
   const sqlite = raw(db);
   return serial(async () => {
