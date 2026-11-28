@@ -1,5 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { PROGRAM_LIBRARY } from '@/logic/programLibrary';
+
 type SeedExercise = readonly [name: string, startWeightKg: number, targetReps: number];
 
 /** The sample program from docs/prototype-today.html. Weight 0 marks a bodyweight exercise. */
@@ -64,6 +66,48 @@ export async function seedPushPullLegs(sqlite: SQLiteDatabase): Promise<void> {
         targetReps,
         startWeightKg,
       );
+    }
+  }
+}
+
+/**
+ * Migration 3. Adds the ready-made programs, none of them active. An exercise that already exists
+ * under the same name is reused as it is, so its history and its bodyweight setting stay.
+ */
+export async function seedProgramLibrary(sqlite: SQLiteDatabase): Promise<void> {
+  for (const libraryProgram of PROGRAM_LIBRARY) {
+    const program = await sqlite.runAsync('INSERT INTO Program (name) VALUES (?)', libraryProgram.name);
+    for (const [dayPosition, day] of libraryProgram.days.entries()) {
+      const dayRow = await sqlite.runAsync(
+        'INSERT INTO ProgramDay (programId, name, position) VALUES (?, ?, ?)',
+        program.lastInsertRowId,
+        day.name,
+        dayPosition,
+      );
+      for (const [position, [name, targetSets, targetReps, startWeightKg]] of day.exercises.entries()) {
+        await sqlite.runAsync(
+          'INSERT INTO Exercise (name, isBodyweight) VALUES (?, ?) ON CONFLICT (name) DO NOTHING',
+          name,
+          startWeightKg === 0 ? 1 : 0,
+        );
+        // A hidden exercise would be missing from the exercise picker while its day still shows it.
+        await sqlite.runAsync('UPDATE Exercise SET archivedAt = NULL WHERE name = ?', name);
+        const exercise = await sqlite.getFirstAsync<{ id: number; isBodyweight: number }>(
+          'SELECT id, isBodyweight FROM Exercise WHERE name = ?',
+          name,
+        );
+        if (exercise === null) throw new Error(`Exercise ${name} is missing.`);
+        await sqlite.runAsync(
+          `INSERT INTO DayExercise (dayId, exerciseId, position, targetSets, targetReps, startWeightKg)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          dayRow.lastInsertRowId,
+          exercise.id,
+          position,
+          targetSets,
+          targetReps,
+          exercise.isBodyweight === 1 ? 0 : startWeightKg,
+        );
+      }
     }
   }
 }

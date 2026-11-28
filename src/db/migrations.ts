@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { SCHEMA_V1 } from './schema';
-import { seedPushPullLegs } from './seed';
+import { seedProgramLibrary, seedPushPullLegs } from './seed';
 
 /**
  * Migration n is MIGRATIONS[n - 1]. Never edit one that has shipped: a database that already ran
@@ -10,6 +10,7 @@ import { seedPushPullLegs } from './seed';
 const MIGRATIONS: readonly ((sqlite: SQLiteDatabase) => Promise<void>)[] = [
   (sqlite) => sqlite.execAsync(SCHEMA_V1),
   seedPushPullLegs,
+  seedProgramLibrary,
 ];
 
 export async function migrate(sqlite: SQLiteDatabase): Promise<void> {

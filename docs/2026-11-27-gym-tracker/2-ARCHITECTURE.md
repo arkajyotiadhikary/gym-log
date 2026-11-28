@@ -215,7 +215,7 @@ erDiagram
 | TodayDraft (in memory) | Today hook ("Add set", uncheck) | `buildTodayView` | Cleared on finish and on day switch. Lost on reload. |
 | WorkoutSummary (in memory) | `finishWorkout` result | Today screen | The "Start ‹next day›" tap |
 
-The seed is migration 2: the prototype's Push Pull Legs program (read: prototype lines 120–134). Each exercise gets `targetSets` 3, `targetReps` and `startWeightKg` from the prototype, and Pull-up is `isBodyweight`. The program is active. It runs once, so emptying the app never re-seeds it.
+The seed is migration 2: the prototype's Push Pull Legs program (read: prototype lines 120–134). Each exercise gets `targetSets` 3, `targetReps` and `startWeightKg` from the prototype, and Pull-up is `isBodyweight`. The program is active. It runs once, so emptying the app never re-seeds it. Migration 3 (added after the first phone test) adds the well-known programs of `src/logic/programLibrary.ts`, none of them active, reusing exercises that already exist under the same name.
 
 ### Modules
 
