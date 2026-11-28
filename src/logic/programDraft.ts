@@ -180,3 +180,28 @@ export function planProgramSave(
     deleteDays: removed.filter((id) => !daysWithHistory.has(id)),
   };
 }
+
+/**
+ * Where every day of a program sits after a save, so the next-day rule still works when the last
+ * workout was on a hidden day. Kept days get even positions in their new order. A hidden day gets
+ * the odd position just before the kept day that followed it, or after all of them if none did.
+ * storedOrder: every stored day that still exists after the save, hidden ones included, in the
+ * order before the save. keptOrder: the visible days in their new order; null is a new day.
+ */
+export function dayPositions(
+  storedOrder: readonly DayId[],
+  keptOrder: readonly (DayId | null)[],
+): { kept: readonly number[]; hidden: ReadonlyMap<DayId, number> } {
+  const keptIndex = new Map<DayId, number>();
+  keptOrder.forEach((id, index) => {
+    if (id !== null) keptIndex.set(id, index);
+  });
+  const hidden = new Map<DayId, number>();
+  storedOrder.forEach((id, at) => {
+    if (keptIndex.has(id)) return;
+    const following = storedOrder.slice(at + 1).find((later) => keptIndex.has(later));
+    const index = following === undefined ? keptOrder.length : (keptIndex.get(following) ?? keptOrder.length);
+    hidden.set(id, 2 * index - 1);
+  });
+  return { kept: keptOrder.map((_, index) => 2 * index), hidden };
+}

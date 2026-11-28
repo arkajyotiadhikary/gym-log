@@ -9,7 +9,7 @@ A workout logging app for one person on an Android phone, used mid-workout betwe
 ## Biggest problems
 
 - **The workout in progress is only partly stored.** A SetLog row exists only for a checked set (decision "Data model changes"). But the screen also shows unchecked pre-filled rows, rows added with "Add set", and the day that was picked. Constraint: the Today view must be built from stored rows plus a small unsaved draft, joined in one pure function. Nothing else may hold workout state.
-- **Two screens write the same plan.** Programs can edit, hide or switch away from the day that Today is logging right now. Constraint: Today rebuilds its view every time it gets focus. A logged set never disappears from view, even if its exercise has left the day. "Has history" must count the open session too.
+- **Two screens write the same plan.** Programs can edit, hide or switch away from the day that Today is logging right now. Constraint: Today rebuilds its view every time it gets focus. A logged set never disappears from view, even if its exercise has left the day. "Has history" must count the open session too, once it has a checked set.
 - **The browser is the only test device.** On web, expo-sqlite needs a wasm asset and two response headers. It cannot run exclusive transactions, and nobody knows yet if data survives a page reload (read: ground.md). Constraint: web setup lives in `metro.config.js` and the root layout only. Screens and rules have no web-only code paths. Every transaction uses `withTransactionAsync`.
 
 ## Usage (caller's view)
@@ -201,7 +201,7 @@ erDiagram
 | | | `UNIQUE(sessionId, exerciseId, setIndex)`. `logSet` upserts on this key, so a double tap is harmless. |
 
 **Derived, never stored.** These are computed on read: the next day, last time, deltas, totals, the top set, and "has history". The prototype's `store.next` (read: prototype line 245) is deliberately not carried over.
-- A day or program **has history** when any Session row points at it, including the open one.
+- A day or program **has history** when a finished session points at it, or the open one does and has a checked set. An open session with nothing checked is only a remembered day pick; it is dropped when its day or program is removed.
 - An exercise has history when any SetLog row points at it.
 
 **Who owns each moving part**

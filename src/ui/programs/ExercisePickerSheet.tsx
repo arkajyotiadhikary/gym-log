@@ -62,7 +62,10 @@ export function ExercisePickerSheet(props: {
         <PrimaryButton
           label="Delete exercise"
           onPress={() => {
-            void props.actions.remove(mode.exercise.id).then(() => setMode({ kind: 'list' }));
+            void props.actions
+              .remove(mode.exercise.id)
+              .catch((error: unknown) => console.warn('Deleting the exercise failed', error))
+              .then(() => setMode({ kind: 'list' }));
           }}
         />
       </Sheet>
@@ -142,7 +145,10 @@ function ExerciseForm(props: {
         label={props.exercise === null ? 'Add exercise' : 'Save'}
         disabled={name.trim() === ''}
         onPress={() => {
-          void props.onSubmit({ name, isBodyweight }).then((result) => setNameTaken(result === 'nameTaken'));
+          void props
+            .onSubmit({ name, isBodyweight })
+            .then((result) => setNameTaken(result === 'nameTaken'))
+            .catch((error: unknown) => console.warn('Saving the exercise failed', error));
         }}
       />
       {props.onDelete === null ? null : <QuietButton label="Delete exercise" tone="muted" onPress={props.onDelete} />}

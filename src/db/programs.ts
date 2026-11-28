@@ -1,4 +1,10 @@
-import { planProgramSave, emptyProgramDraft, type DayDraft, type ProgramDraft } from '@/logic/programDraft';
+import {
+  dayPositions,
+  emptyProgramDraft,
+  planProgramSave,
+  type DayDraft,
+  type ProgramDraft,
+} from '@/logic/programDraft';
 import type { DayId, Exercise, ExerciseId, ProgramId } from '@/logic/types';
 
 import { InvariantError } from './errors';
@@ -149,7 +155,7 @@ async function saveDay(sqlite: Sqlite, programId: ProgramId, day: DayDraft, posi
 
 /**
  * Stores the draft in one transaction, following planProgramSave: a removed day is hidden when it
- * has a session (the open one counts), else deleted. Throws InvariantError when the draft is not
+ * has a finished session or an open one with checked sets, else deleted. Throws InvariantError when the draft is not
  * valid: names empty after trimming, a target below 1, a weight below 0, or an exercise twice in
  * a day. A new program becomes active only when no program is active.
  */
@@ -170,7 +176,10 @@ export function saveProgram(
           ? []
           : (
               await sqlite.getAllAsync<{ dayId: number }>(
-                `SELECT DISTINCT s.dayId FROM Session s JOIN ProgramDay d ON d.id = s.dayId WHERE d.programId = ?`,
+                // An open workout with nothing checked is no history: it is only a remembered day pick.
+                `SELECT DISTINCT s.dayId FROM Session s JOIN ProgramDay d ON d.id = s.dayId
+                 WHERE d.programId = ?
+                   AND (s.finishedAt IS NOT NULL OR EXISTS (SELECT 1 FROM SetLog WHERE sessionId = s.id))`,
                 draft.id,
               )
             ).map((row) => row.dayId as DayId),
@@ -194,10 +203,26 @@ export function saveProgram(
         await sqlite.runAsync('UPDATE ProgramDay SET archivedAt = ? WHERE id = ?', now, dayId);
       }
       for (const dayId of plan.deleteDays) {
+        // Only an empty open workout can still point at a day without history.
+        await sqlite.runAsync('DELETE FROM Session WHERE dayId = ? AND finishedAt IS NULL', dayId);
         await sqlite.runAsync('DELETE FROM ProgramDay WHERE id = ?', dayId);
       }
-      for (const [position, day] of plan.days.entries()) {
-        await saveDay(sqlite, programId, day, position);
+
+      const storedOrder = (
+        await sqlite.getAllAsync<{ id: number }>(
+          'SELECT id FROM ProgramDay WHERE programId = ? ORDER BY position, id',
+          programId,
+        )
+      ).map((row) => row.id as DayId);
+      const positions = dayPositions(
+        storedOrder,
+        plan.days.map((day) => day.id),
+      );
+      for (const [dayId, position] of positions.hidden) {
+        await sqlite.runAsync('UPDATE ProgramDay SET position = ? WHERE id = ?', position, dayId);
+      }
+      for (const [index, day] of plan.days.entries()) {
+        await saveDay(sqlite, programId, day, positions.kept[index] ?? 2 * index);
       }
 
       const hidden = new Set(plan.hideDays);

@@ -2,6 +2,7 @@ import {
   addDay,
   addExerciseToDay,
   applyBodyweightSwitch,
+  dayPositions,
   emptyProgramDraft,
   moveDay,
   moveExerciseInDay,
@@ -17,7 +18,8 @@ import {
   type DayDraft,
   type ProgramDraft,
 } from '../programDraft';
-import type { DayId, ExerciseId, ProgramId } from '../types';
+import { nextDay } from '../nextDay';
+import type { DayId, DayRef, ExerciseId, ProgramId } from '../types';
 
 const bench = 1 as ExerciseId;
 const squat = 2 as ExerciseId;
@@ -147,5 +149,40 @@ describe('planProgramSave', () => {
       hideDays: [],
       deleteDays: [],
     });
+  });
+});
+
+describe('dayPositions', () => {
+  const [push, pull, legs, arms] = [1, 2, 3, 4] as DayId[] as [DayId, DayId, DayId, DayId];
+
+  /** The day list as stored after a save, for the next-day rule. */
+  function stored(storedOrder: readonly DayId[], keptOrder: readonly DayId[]): DayRef[] {
+    const { kept, hidden } = dayPositions(storedOrder, keptOrder);
+    return [
+      ...keptOrder.map((id, index) => ({ id, name: '', position: kept[index] ?? 0, archived: false })),
+      ...[...hidden].map(([id, position]) => ({ id, name: '', position, archived: true })),
+    ];
+  }
+
+  test('after a workout on a day that was then hidden, the day that followed it is next', () => {
+    expect(nextDay(stored([push, pull, legs], [pull, legs]), push)).toBe(pull);
+    expect(nextDay(stored([push, pull, legs], [push, legs]), pull)).toBe(legs);
+  });
+
+  test('a hidden last day wraps around to the first day', () => {
+    expect(nextDay(stored([push, pull, legs], [push, pull]), legs)).toBe(push);
+  });
+
+  test('a day hidden earlier is placed again when the visible days change', () => {
+    // Legs is already hidden. A new day goes in front, so every kept day moves down.
+    const { kept, hidden } = dayPositions([push, pull, legs, arms], [null, push, pull, arms]);
+    expect(kept).toEqual([0, 2, 4, 6]);
+    expect(hidden.get(legs)).toBe(5);
+  });
+
+  test('two hidden days in a row both lead to the same next day', () => {
+    const days = stored([push, pull, legs, arms], [push, arms]);
+    expect(nextDay(days, pull)).toBe(arms);
+    expect(nextDay(days, legs)).toBe(arms);
   });
 });

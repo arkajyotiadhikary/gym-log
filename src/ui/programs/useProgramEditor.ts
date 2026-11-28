@@ -18,10 +18,6 @@ export type ProgramEditorState =
   | { kind: 'missing' }
   | { kind: 'ready'; draft: ProgramDraft; exercises: readonly Exercise[] };
 
-/**
- * The program editor's draft. It is loaded when the screen gains focus and saved when the screen
- * is left, by going back or by switching tabs. programId null starts a new program.
- */
 /** Exercise changes are stored at once, unlike the draft: an exercise is shared by every program. */
 export type ExerciseActions = {
   /** Gives back the exercise with this name if there already is one. */
@@ -31,6 +27,10 @@ export type ExerciseActions = {
   remove: (id: ExerciseId) => Promise<void>;
 };
 
+/**
+ * The program editor's draft. It is loaded when the screen gains focus and saved when the screen
+ * is left, by going back or by switching tabs. programId null starts a new program.
+ */
 export function useProgramEditor(programId: ProgramId | null): {
   state: ProgramEditorState;
   edit: (change: (draft: ProgramDraft) => ProgramDraft) => void;
