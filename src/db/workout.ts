@@ -314,21 +314,35 @@ export function switchDay(db: Db, dayId: DayId): Promise<void> {
   );
 }
 
+export type FinishResult =
+  | { kind: 'finished'; summary: WorkoutSummary }
+  /** Nothing was checked; the session is gone and the next day did not move. */
+  | { kind: 'discarded' }
+  /** The day had no exercises; it counts as done and the next day moved on. */
+  | { kind: 'skipped' };
+
 /**
  * Ends the open workout. With checked sets: builds the summary, refreshes the session's name
  * copies and sets finishedAt. With none (or no open session): deletes the session, so the next
- * day does not move.
+ * day does not move. A day with no exercises (a rest day) has nothing to check, so it is recorded
+ * as finished with no sets and the next day moves on.
  */
-export function finishWorkout(
-  db: Db,
-): Promise<{ kind: 'finished'; summary: WorkoutSummary } | { kind: 'discarded' }> {
+export function finishWorkout(db: Db): Promise<FinishResult> {
   const sqlite = raw(db);
   return serial(async () => {
-    let result: { kind: 'finished'; summary: WorkoutSummary } | { kind: 'discarded' } = { kind: 'discarded' };
+    let result: FinishResult = { kind: 'discarded' };
     await sqlite.withTransactionAsync(async () => {
       const before = await readToday(db);
-      if (before.kind !== 'ready' || before.workout.sessionId === null) return;
-      const sessionId = before.workout.sessionId;
+      if (before.kind !== 'ready') return;
+      const { workout } = before;
+      if (workout.plan.length === 0 && workout.logged.length === 0) {
+        const restId = workout.sessionId ?? (await openSession(db, workout.day.id));
+        await sqlite.runAsync('UPDATE Session SET finishedAt = ? WHERE id = ?', Date.now(), restId);
+        result = { kind: 'skipped' };
+        return;
+      }
+      if (workout.sessionId === null) return;
+      const sessionId = workout.sessionId;
       if (before.workout.logged.length === 0) {
         await sqlite.runAsync('DELETE FROM Session WHERE id = ?', sessionId);
         return;

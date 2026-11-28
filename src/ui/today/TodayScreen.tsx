@@ -46,7 +46,7 @@ export function TodayScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <Header view={view} onPickDay={() => setPickingDay(true)} />
         {view.exercises.length === 0 ? (
-          <Text style={[styles.sub, { color: theme.muted }]}>This day has no exercises yet. Add some in Programs.</Text>
+          <Text style={[styles.sub, { color: theme.muted }]}>No exercises on this day. Add some in Programs, or move on to the next day.</Text>
         ) : (
           view.exercises.map((exercise) => (
             <ExerciseCard
@@ -60,7 +60,7 @@ export function TodayScreen() {
         )}
       </ScrollView>
       <Footer>
-        <PrimaryButton label="Finish workout" onPress={actions.finish} />
+        <PrimaryButton label={view.exercises.length === 0 ? 'Next day' : 'Finish workout'} onPress={actions.finish} />
       </Footer>
       {editing === null ? null : (
         <SetEditorSheet
