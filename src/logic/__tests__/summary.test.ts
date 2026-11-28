@@ -37,6 +37,19 @@ describe('summarize', () => {
     ]);
   });
 
+  it('compares an exercise that left the day against its last time, not its own first set', () => {
+    const summary = summarize(
+      workout({
+        plan: [],
+        offPlan: [{ exerciseId: exId(1), name: 'Bench press', isBodyweight: false }],
+        history: history([[1, { inLastSessionOfExercise: [s(70, 8), s(70, 8), s(70, 8)] }]]),
+        logged: [logged(1, 0, s(60, 8)), logged(1, 1, s(62.5, 8))],
+      }),
+      pull,
+    );
+    expect(summary.improvements).toEqual([]);
+  });
+
   it('has no improvements when nothing beat last time', () => {
     const summary = summarize(workout({ logged: [logged(1, 0, s(20, 8))] }), null);
     expect(summary.improvements).toEqual([]);

@@ -32,7 +32,8 @@ import { DatabaseProvider } from '@/db/database';
 import { useDb } from '@/db/database';
 import { useFocusEffect } from 'expo-router';
 import { loadToday, logSet, unlogSet, switchDay, finishWorkout } from '@/db/workout';
-import { buildTodayView, emptyDraft, type TodayData, type TodayDraft, type WorkoutSummary } from '@/logic/today';
+import { buildTodayView, emptyDraft, type TodayData, type TodayDraft } from '@/logic/today';
+import type { WorkoutSummary } from '@/logic/summary';
 import { tick } from '@/ui/haptics';
 
 const db = useDb();
@@ -315,7 +316,7 @@ export type ReadyToday = {
 
 export type RowKey = `${number}:${number}`;          // `${exerciseId}:${setIndex}`
 export type TodayDraft = {
-  readonly addedRows: ReadonlyMap<ExerciseId, number>;   // "Add set" taps beyond the stored rows
+  readonly minRows: ReadonlyMap<ExerciseId, number>;     // rows shown at least; "Add set" raises it by one
   readonly held: ReadonlyMap<RowKey, SetNumbers>;        // numbers a row keeps after it is unchecked
 };
 export const emptyDraft: TodayDraft;
@@ -326,7 +327,7 @@ export type TodayRow = {
   setIndex: number;
   numbers: SetNumbers;          // logged numbers if done; else held, else pre-fill
   done: boolean;
-  baseline: SetNumbers;         // the row's pre-fill numbers, always (as in the prototype)
+  baseline: SetNumbers;         // last time's numbers for this row; a row past them copies the row above
   delta: Delta | null;          // when numbers beat baseline, see delta()
 };
 
@@ -345,9 +346,10 @@ export type TodayView = {
   progress: { done: number; total: number };
 };
 
-/** Row count per exercise = max(prefill length, highest logged setIndex + 1) + draft.addedRows. */
+/** Row count per exercise = max(prefill length, highest logged setIndex + 1, highest held setIndex + 1,
+ *  draft.minRows). Off-plan exercises show their logged sets only, compared against last time. */
 export function buildTodayView(data: ReadyToday, draft: TodayDraft): TodayView;
-export function addRow(draft: TodayDraft, exerciseId: ExerciseId): TodayDraft;
+export function addRow(draft: TodayDraft, exerciseId: ExerciseId, rowsNow: number): TodayDraft;
 export function holdNumbers(draft: TodayDraft, exerciseId: ExerciseId, setIndex: number, n: SetNumbers): TodayDraft;
 
 /** Literal concept rule: inLastSessionOfDay if non-empty, else inLastSessionOfExercise. */

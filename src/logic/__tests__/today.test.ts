@@ -52,14 +52,14 @@ describe('buildTodayView', () => {
 
   it('adds a row that copies the row above, and that copy is its baseline', () => {
     const data = ready({ logged: [logged(1, 2, s(25, 8))] });
-    const view = buildTodayView(data, addRow(emptyDraft, exId(1)));
+    const view = buildTodayView(data, addRow(emptyDraft, exId(1), 3));
     const rows = view.exercises[0]?.rows ?? [];
     expect(rows).toHaveLength(4);
     expect(rows[3]).toMatchObject({ setIndex: 3, done: false, numbers: s(25, 8), baseline: s(25, 8) });
   });
 
   it('does not grow again when an added row gets logged', () => {
-    const draft = addRow(emptyDraft, exId(1));
+    const draft = addRow(emptyDraft, exId(1), 3);
     const view = buildTodayView(ready({ logged: [logged(1, 3, s(20, 8))] }), draft);
     expect(view.exercises[0]?.rows).toHaveLength(4);
   });
@@ -68,6 +68,31 @@ describe('buildTodayView', () => {
     const view = buildTodayView(ready({ logged: [logged(1, 3, s(20, 8))] }), emptyDraft);
     expect(view.exercises[0]?.rows).toHaveLength(4);
     expect(view.exercises[0]?.rows[3]?.done).toBe(true);
+  });
+
+  it('adds exactly one row after a reload that kept a logged extra row', () => {
+    const data = ready({ logged: [logged(1, 3, s(20, 8))] });
+    expect(buildTodayView(data, addRow(emptyDraft, exId(1), 4)).exercises[0]?.rows).toHaveLength(5);
+  });
+
+  it('keeps an extra row that was unchecked, with its numbers', () => {
+    const draft = holdNumbers(emptyDraft, exId(1), 3, s(25, 8));
+    const rows = buildTodayView(ready(), draft).exercises[0]?.rows ?? [];
+    expect(rows).toHaveLength(4);
+    expect(rows[3]).toMatchObject({ done: false, numbers: s(25, 8) });
+  });
+
+  it('asks for no more sets of an exercise that left the day', () => {
+    const view = buildTodayView(
+      ready({
+        offPlan: [{ exerciseId: exId(7), name: 'Deadlift', isBodyweight: false }],
+        history: history([[7, { inLastSessionOfExercise: [s(100, 5), s(100, 5), s(100, 5)] }]]),
+        logged: [logged(7, 0, s(100, 5))],
+      }),
+      emptyDraft,
+    );
+    expect(view.exercises[1]?.rows).toHaveLength(1);
+    expect(view.progress).toEqual({ done: 1, total: 4 });
   });
 
   it('keeps the numbers of a row that was unchecked', () => {

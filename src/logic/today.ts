@@ -51,20 +51,20 @@ export type RowKey = `${number}:${number}`;
 
 /** The part of the workout that is not stored: it lives in the screen and is lost on reload. */
 export type TodayDraft = {
-  /** "Add set" taps per exercise: rows beyond the pre-filled ones. */
-  readonly addedRows: ReadonlyMap<ExerciseId, number>;
+  /** Rows an exercise shows at least, raised by one on each "Add set" tap. */
+  readonly minRows: ReadonlyMap<ExerciseId, number>;
   /** Numbers a row keeps after it is unchecked. */
   readonly held: ReadonlyMap<RowKey, SetNumbers>;
 };
 
-export const emptyDraft: TodayDraft = { addedRows: new Map(), held: new Map() };
+export const emptyDraft: TodayDraft = { minRows: new Map(), held: new Map() };
 
 export type TodayRow = {
   setIndex: number;
   /** Logged numbers if done; else held, else pre-fill. */
   numbers: SetNumbers;
   done: boolean;
-  /** The row's pre-fill numbers, always. */
+  /** Last time's numbers for this row; a row past them copies the row above. */
   baseline: SetNumbers;
   /** Set when numbers beat baseline. */
   delta: Delta | null;
@@ -95,10 +95,11 @@ function rowKey(exerciseId: ExerciseId, setIndex: number): RowKey {
   return `${exerciseId}:${setIndex}`;
 }
 
-export function addRow(draft: TodayDraft, exerciseId: ExerciseId): TodayDraft {
-  const addedRows = new Map(draft.addedRows);
-  addedRows.set(exerciseId, (addedRows.get(exerciseId) ?? 0) + 1);
-  return { ...draft, addedRows };
+/** "Add set": one more row. rowsNow = the last row's setIndex + 1, or 0 when there are no rows. */
+export function addRow(draft: TodayDraft, exerciseId: ExerciseId, rowsNow: number): TodayDraft {
+  const minRows = new Map(draft.minRows);
+  minRows.set(exerciseId, rowsNow + 1);
+  return { ...draft, minRows };
 }
 
 export function holdNumbers(
@@ -114,9 +115,14 @@ export function holdNumbers(
 
 const NO_HISTORY: ExerciseHistory = { inLastSessionOfDay: [], inLastSessionOfExercise: [] };
 
+/**
+ * baselines: what each row is compared against (last time, or the plan's start numbers).
+ * rowFloor: how many rows show even when nothing is logged.
+ */
 function buildRows(
   exerciseId: ExerciseId,
-  prefill: readonly SetNumbers[],
+  baselines: readonly SetNumbers[],
+  rowFloor: number,
   logged: readonly LoggedSet[],
   draft: TodayDraft,
 ): TodayRow[] {
@@ -125,16 +131,27 @@ function buildRows(
     if (set.exerciseId === exerciseId) mine.set(set.setIndex, set.numbers);
   }
   const highestLogged = Math.max(-1, ...mine.keys());
-  const added = draft.addedRows.get(exerciseId) ?? 0;
-  const count = Math.max(prefill.length + added, highestLogged + 1);
+  let highestHeld = -1;
+  for (const key of draft.held.keys()) {
+    const [heldExercise, heldIndex] = key.split(':').map(Number);
+    if (heldExercise === exerciseId && heldIndex !== undefined) highestHeld = Math.max(highestHeld, heldIndex);
+  }
+  // An unchecked row stays (held), and "Add set" always adds exactly one (minRows).
+  const count = Math.max(
+    rowFloor,
+    highestLogged + 1,
+    highestHeld + 1,
+    draft.minRows.get(exerciseId) ?? 0,
+  );
 
   const rows: TodayRow[] = [];
   for (let i = 0; i < count; i++) {
     const loggedNumbers = mine.get(i);
-    // A row past the pre-fill copies the row above it; that copy is also its baseline.
-    const baseline = prefill[i] ?? rows[rows.length - 1]?.numbers ?? loggedNumbers;
+    const heldNumbers = draft.held.get(rowKey(exerciseId, i));
+    // A row past the baselines copies the row above it; that copy is also its baseline.
+    const baseline = baselines[i] ?? rows[rows.length - 1]?.numbers ?? loggedNumbers ?? heldNumbers;
     if (baseline === undefined) continue; // an unlogged row with nothing to copy from
-    const numbers = loggedNumbers ?? draft.held.get(rowKey(exerciseId, i)) ?? baseline;
+    const numbers = loggedNumbers ?? heldNumbers ?? baseline;
     rows.push({
       setIndex: i,
       numbers,
@@ -150,12 +167,13 @@ function buildRows(
 export function buildExercises(workout: TodayWorkout, draft: TodayDraft): TodayExercise[] {
   const fromPlan = workout.plan.map((p): TodayExercise => {
     const last = lastTime(workout.history.get(p.exerciseId) ?? NO_HISTORY);
+    const prefill = prefillRows(p, last);
     return {
       exerciseId: p.exerciseId,
       name: p.name,
       isBodyweight: p.isBodyweight,
       inPlan: true,
-      rows: buildRows(p.exerciseId, prefillRows(p, last), workout.logged, draft),
+      rows: buildRows(p.exerciseId, prefill, prefill.length, workout.logged, draft),
     };
   });
   const offPlan = workout.offPlan.map((e): TodayExercise => {
@@ -165,7 +183,12 @@ export function buildExercises(workout: TodayWorkout, draft: TodayDraft): TodayE
       name: e.name,
       isBodyweight: e.isBodyweight,
       inPlan: false,
-      rows: buildRows(e.exerciseId, last, workout.logged, draft),
+      // Compared against last time, but with no row floor: an exercise that left the day shows
+      // its logged sets and asks for no more.
+      rows: buildRows(e.exerciseId, last, 0, workout.logged, draft).map((row) =>
+        // With no last time there is nothing to beat.
+        last.length === 0 ? { ...row, delta: null } : row,
+      ),
     };
   });
   return [...fromPlan, ...offPlan];
@@ -173,7 +196,8 @@ export function buildExercises(workout: TodayWorkout, draft: TodayDraft): TodayE
 
 /**
  * Joins the stored workout with the unsaved draft. This is the only place the two meet.
- * Rows per exercise = max(pre-fill length + draft.addedRows, highest logged setIndex + 1).
+ * Rows per exercise = the largest of: pre-fill length (0 for off-plan exercises), highest logged setIndex + 1,
+ * highest held setIndex + 1, and draft.minRows.
  */
 export function buildTodayView(data: ReadyToday, draft: TodayDraft): TodayView {
   const { workout } = data;
