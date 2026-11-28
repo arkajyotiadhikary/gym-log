@@ -1,19 +1,108 @@
 # Gym Log
 
-A personal workout logger for Android, built with Expo (React Native) and TypeScript. It works
-offline and keeps everything in a local SQLite database. There are no accounts and no network calls.
+A workout logger for Android that remembers your numbers, so you do not have to.
 
-The design documents are in `docs/2026-11-27-gym-tracker/`.
+Most gym apps make you type every set. Gym Log opens on the next day of your program with every
+set already filled in from last time. If you lifted the same as last week, logging a set is one
+tap. If you lifted more, two taps on a plus button change the number. There is no keyboard in the
+middle of a workout.
+
+It works fully offline. Your data stays on your phone in a local database. There are no accounts,
+no ads and no network calls.
+
+<p>
+  <img src="docs/screenshots/today.png" width="240" alt="Today screen with sets filled in from last time">
+  <img src="docs/screenshots/set-editor.png" width="240" alt="Changing the weight of a set with plus and minus buttons">
+  <img src="docs/screenshots/summary.png" width="240" alt="Summary shown after finishing a workout">
+</p>
+
+## What it does
+
+**Today** is the screen you use in the gym.
+
+- It opens on the next day of your active program. After Push comes Pull, then Legs, then Push again.
+- Every set shows the weight and reps you did last time on that day.
+- Tap the circle to mark a set done. The phone gives a short tick.
+- Tap the numbers to change them with plus and minus buttons. Weight moves in 2.5 kg steps.
+- A small tag such as "+2.5 kg" shows where you beat last time.
+- "Add set" adds one more set to an exercise.
+- You can switch to another day from the day name at the top.
+- "Finish workout" shows a summary: sets done, total kilos moved, and where you beat last time.
+- Close the app in the middle of a workout and it picks up where you left off.
+- A day with no exercises works as a rest day. "Next day" moves you on.
+
+**Programs** is where you set up what you train.
+
+- The app comes with nine ready-made programs (listed below). One tap makes any of them active.
+- You can edit any program or build your own: add, rename, reorder and remove days and exercises.
+- Each exercise in a day has a target: sets, reps and a starting weight.
+- Exercises can be marked as bodyweight, for moves such as pull-ups.
+- Deleting a program never deletes the workouts you already logged.
+
+**Progress** shows how each exercise is going.
+
+- A list of every exercise you have logged, with the number of sessions.
+- A line chart of your heaviest set per session. For bodyweight exercises it charts reps.
+- Every past session of that exercise, set by set.
+
+<p>
+  <img src="docs/screenshots/programs.png" width="240" alt="Programs list with ready-made programs">
+  <img src="docs/screenshots/program-editor.png" width="240" alt="Editing the days and exercises of a program">
+  <img src="docs/screenshots/exercise-progress.png" width="240" alt="Progress chart and past sessions for one exercise">
+</p>
+
+The screenshots come from the browser build at phone size, in dark mode. The app follows the
+phone's light or dark setting.
+
+## Ready-made programs
+
+| Program | Days |
+|---|---|
+| Push Pull Legs (active on first start) | Push, Pull, Legs |
+| StrongLifts 5×5 | Workout A, Workout B |
+| Starting Strength | Workout A, Workout B |
+| Ice Cream Fitness 5×5 | Workout A, Workout B |
+| Full Body 3 Day | Day A, Day B, Day C |
+| Upper Lower | Upper A, Lower A, Upper B, Lower B |
+| PHUL | Upper Power, Lower Power, Upper Hypertrophy, Lower Hypertrophy |
+| Arnold Split | Chest & Back, Shoulders & Arms, Legs |
+| 5 Day Body Part Split | Chest, Back, Shoulders, Legs, Arms |
+
+The starting weights are light defaults. Change them to your own in the program editor, or just
+log your real numbers once; the app uses them from then on.
+
+Programs that change sets and reps from week to week, such as 5/3/1, GZCLP and nSuns, are not
+included. The app stores one fixed target per exercise, so it cannot describe them yet.
+
+## What it does not do
+
+No accounts, cloud sync or backup. No rest timer. No exercise pictures or videos. No pounds, only
+kilograms. No iPhone build has been tried.
+
+## Status
+
+Version 1. It runs on a real Android phone through Expo Go. There is no installable app file
+(APK) and no store listing yet. The rules for pre-filling sets and picking the next day have unit
+tests. The database code has no automated tests yet.
 
 ## Run it
+
+You need Node.js.
 
 ```bash
 npm install
 npm run web        # opens the app in the browser at http://localhost:8081
 ```
 
-The browser version exists for testing only. The code stays Android-ready (`npm run android` needs
-a phone or an emulator), and installing on a phone is not set up yet.
+On an Android phone:
+
+1. Install Expo Go from the Play Store.
+2. Run `npm start` and scan the QR code with Expo Go. The phone and the computer must be on the
+   same Wi-Fi.
+3. Over USB instead: turn on USB debugging, run `adb reverse tcp:8081 tcp:8081`, then open
+   `exp://127.0.0.1:8081` in Expo Go.
+
+The design documents are in `docs/2026-11-27-gym-tracker/`.
 
 ## Checks
 
@@ -52,7 +141,7 @@ Each library beyond the Expo starter, and why it is here.
 |---|---|
 | `expo-router` | File-based navigation: the three bottom tabs and the screens inside them. |
 | `react-native-safe-area-context`, `react-native-screens`, `expo-linking`, `expo-constants` | Required by `expo-router`. |
-| `react-dom`, `react-native-web` | Run the app in the browser, which is the only test device for now. |
+| `react-dom`, `react-native-web` | Run the app in the browser, for quick testing without a phone. |
 | `expo-sqlite` | Local storage. The app is offline and has no backend. |
 | `expo-font`, `@expo-google-fonts/barlow`, `@expo-google-fonts/barlow-condensed` | The two typefaces, bundled into the app so they work offline. |
 | `expo-haptics` | The short tick when a set is marked done. |
