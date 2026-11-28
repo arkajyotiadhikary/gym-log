@@ -1,0 +1,125 @@
+import {
+  addDay,
+  addExerciseToDay,
+  emptyProgramDraft,
+  moveDay,
+  moveExerciseInDay,
+  planProgramSave,
+  readyToSave,
+  removeDay,
+  removeExerciseFromDay,
+  renameDay,
+  renameProgram,
+  updateExerciseInDay,
+  type DayDraft,
+  type ProgramDraft,
+} from '../programDraft';
+import type { DayId, ExerciseId, ProgramId } from '../types';
+
+const bench = 1 as ExerciseId;
+const squat = 2 as ExerciseId;
+const link = (exerciseId: ExerciseId) => ({ exerciseId, targetSets: 3, targetReps: 8, startWeightKg: 20 });
+const day = (id: number | null, name: string, exercises: DayDraft['exercises'] = []): DayDraft => ({
+  id: id as DayId | null,
+  name,
+  exercises,
+});
+const stored: ProgramDraft = {
+  id: 7 as ProgramId,
+  name: 'Push Pull Legs',
+  days: [day(1, 'Push', [link(bench)]), day(2, 'Pull'), day(3, 'Legs', [link(squat)])],
+};
+
+describe('draft edits', () => {
+  test('days are added, renamed, moved and removed without touching the original', () => {
+    const draft = renameDay(addDay(renameProgram(emptyProgramDraft, 'Upper/Lower')), 0, 'Upper');
+    expect(draft).toEqual({ id: null, name: 'Upper/Lower', days: [day(null, 'Upper')] });
+    expect(emptyProgramDraft.days).toEqual([]);
+
+    expect(moveDay(stored, 0, 1).days.map((d) => d.name)).toEqual(['Pull', 'Push', 'Legs']);
+    expect(moveDay(stored, 2, -1).days.map((d) => d.name)).toEqual(['Push', 'Legs', 'Pull']);
+    expect(removeDay(stored, 1).days.map((d) => d.name)).toEqual(['Push', 'Legs']);
+  });
+
+  test('moving past either end changes nothing', () => {
+    expect(moveDay(stored, 0, -1)).toEqual(stored);
+    expect(moveDay(stored, 2, 1)).toEqual(stored);
+  });
+
+  test('an exercise is in a day only once', () => {
+    const once = addExerciseToDay(stored, 1, link(bench));
+    const twice = addExerciseToDay(once, 1, { ...link(bench), targetSets: 5 });
+    expect(twice.days[1]?.exercises).toEqual([link(bench)]);
+  });
+
+  test('an exercise in a day is changed, moved and unlinked', () => {
+    const two = addExerciseToDay(stored, 0, link(squat));
+    expect(updateExerciseInDay(two, 0, squat, { startWeightKg: 62.5 }).days[0]?.exercises).toEqual([
+      link(bench),
+      { ...link(squat), startWeightKg: 62.5 },
+    ]);
+    expect(moveExerciseInDay(two, 0, 1, -1).days[0]?.exercises.map((e) => e.exerciseId)).toEqual([squat, bench]);
+    expect(removeExerciseFromDay(two, 0, bench).days[0]?.exercises).toEqual([link(squat)]);
+  });
+});
+
+describe('readyToSave', () => {
+  test('empty names become defaults, and names are trimmed', () => {
+    const draft: ProgramDraft = { id: null, name: '  ', days: [day(null, ' Upper '), day(null, '')] };
+    expect(readyToSave(draft)).toEqual({ id: null, name: 'Program', days: [day(null, 'Upper'), day(null, 'Day 2')] });
+  });
+
+  test('a new program with no name and no days is not saved', () => {
+    expect(readyToSave(emptyProgramDraft)).toBeNull();
+    expect(readyToSave({ ...emptyProgramDraft, name: ' ' })).toBeNull();
+  });
+
+  test('a stored program emptied of everything is still saved', () => {
+    expect(readyToSave({ id: 7 as ProgramId, name: '', days: [] })).toEqual({
+      id: 7 as ProgramId,
+      name: 'Program',
+      days: [],
+    });
+  });
+});
+
+describe('planProgramSave', () => {
+  const history = new Set([2 as DayId]);
+
+  test('a removed day with history is hidden, one without is deleted', () => {
+    const plan = planProgramSave(stored, { ...stored, days: [] }, new Set([1 as DayId, 3 as DayId]));
+    expect(plan.hideDays).toEqual([1, 3]);
+    expect(plan.deleteDays).toEqual([2]);
+  });
+
+  test('a day with history is never deleted', () => {
+    const plan = planProgramSave(stored, removeDay(stored, 1), history);
+    expect(plan.hideDays).toEqual([2]);
+    expect(plan.deleteDays).toEqual([]);
+  });
+
+  test('kept days go through in the draft order, new ones included', () => {
+    const draft = moveDay(addDay(stored), 3, -1);
+    const plan = planProgramSave(stored, draft, history);
+    expect(plan.days.map((d) => d.id)).toEqual([1, 2, null, 3]);
+    expect(plan.hideDays).toEqual([]);
+    expect(plan.deleteDays).toEqual([]);
+  });
+
+  test('an unlinked exercise is simply absent from the day, even when the day has history', () => {
+    const plan = planProgramSave(stored, removeExerciseFromDay(stored, 0, bench), new Set([1 as DayId]));
+    expect(plan.days[0]?.exercises).toEqual([]);
+    expect(plan.hideDays).toEqual([]);
+  });
+
+  test('a new program has nothing to hide or delete', () => {
+    const draft: ProgramDraft = { id: null, name: 'Upper/Lower', days: [day(null, 'Upper'), day(null, 'Lower')] };
+    expect(planProgramSave(null, draft, new Set())).toEqual({
+      programId: null,
+      name: 'Upper/Lower',
+      days: draft.days,
+      hideDays: [],
+      deleteDays: [],
+    });
+  });
+});

@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { TodayExercise, TodayRow, TodayView } from '@/logic/today';
+import { Footer } from '@/ui/Footer';
 import { ChevronDownIcon } from '@/ui/icons';
 import { Placeholder } from '@/ui/Placeholder';
 import { PrimaryButton } from '@/ui/PrimaryButton';
@@ -124,16 +125,6 @@ function Header(props: { view: TodayView; onPickDay: () => void }) {
   );
 }
 
-/** The bar that keeps the screen's main button above the tabs. */
-function Footer(props: { children: ReactNode }) {
-  const theme = useTheme();
-  return (
-    <View style={[styles.footer, { backgroundColor: theme.ground, borderTopColor: theme.line }]}>
-      <View style={styles.footerInner}>{props.children}</View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { width: '100%', maxWidth: 480, alignSelf: 'center', padding: 20, paddingBottom: 32 },
@@ -145,6 +136,4 @@ const styles = StyleSheet.create({
   bar: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 3 },
   count: { fontFamily: fonts.numMedium, fontSize: 15, minWidth: 64, textAlign: 'right' },
-  footer: { borderTopWidth: 1, paddingHorizontal: 20, paddingVertical: 12 },
-  footerInner: { width: '100%', maxWidth: 480, alignSelf: 'center' },
 });

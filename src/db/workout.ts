@@ -16,7 +16,7 @@ import type {
 
 import { InvariantError } from './errors';
 import { raw, type Db } from './handle';
-import { serial } from './queue';
+import { afterWrites, serial } from './queue';
 
 type DayRow = { id: number; programId: number; name: string; position: number; archivedAt: number | null };
 
@@ -47,6 +47,12 @@ function setsByExercise(
  * active program, with everything needed to pre-fill it.
  */
 export async function loadToday(db: Db): Promise<TodayData> {
+  await afterWrites();
+  return readToday(db);
+}
+
+/** loadToday for use inside a queued write, where waiting for the queue would never end. */
+async function readToday(db: Db): Promise<TodayData> {
   const sqlite = raw(db);
 
   const open = await sqlite.getFirstAsync<{ id: number; dayId: number }>(
@@ -320,7 +326,7 @@ export function finishWorkout(
   return serial(async () => {
     let result: { kind: 'finished'; summary: WorkoutSummary } | { kind: 'discarded' } = { kind: 'discarded' };
     await sqlite.withTransactionAsync(async () => {
-      const before = await loadToday(db);
+      const before = await readToday(db);
       if (before.kind !== 'ready' || before.workout.sessionId === null) return;
       const sessionId = before.workout.sessionId;
       if (before.workout.logged.length === 0) {
@@ -336,7 +342,7 @@ export function finishWorkout(
       );
       // The summary compares against the history from before this session was finished;
       // the next day is whatever Today shows once it is.
-      const after = await loadToday(db);
+      const after = await readToday(db);
       const next = after.kind === 'ready' ? { id: after.workout.day.id, name: after.workout.day.name } : null;
       result = { kind: 'finished', summary: summarize(before.workout, next) };
     });

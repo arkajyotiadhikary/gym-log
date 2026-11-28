@@ -1,0 +1,151 @@
+import type { DayId, ExerciseId, ProgramId } from './types';
+
+export type DayExerciseDraft = {
+  exerciseId: ExerciseId;
+  /** ≥ 1 */
+  targetSets: number;
+  /** ≥ 1 */
+  targetReps: number;
+  /** ≥ 0 */
+  startWeightKg: number;
+};
+
+/** id null = a day that is not stored yet. */
+export type DayDraft = { id: DayId | null; name: string; exercises: readonly DayExerciseDraft[] };
+
+/** Order in the arrays is the order. Hidden days are not in a draft. id null = a new program. */
+export type ProgramDraft = { id: ProgramId | null; name: string; days: readonly DayDraft[] };
+
+export const emptyProgramDraft: ProgramDraft = { id: null, name: '', days: [] };
+
+export const DEFAULT_PROGRAM_NAME = 'Program';
+
+export function defaultDayName(index: number): string {
+  return `Day ${index + 1}`;
+}
+
+function editDay(draft: ProgramDraft, dayIndex: number, edit: (day: DayDraft) => DayDraft): ProgramDraft {
+  return { ...draft, days: draft.days.map((day, i) => (i === dayIndex ? edit(day) : day)) };
+}
+
+/** Swaps the item at `index` with its neighbour. Does nothing at either end. */
+function moved<T>(items: readonly T[], index: number, by: -1 | 1): readonly T[] {
+  const target = index + by;
+  const item = items[index];
+  const other = items[target];
+  if (item === undefined || other === undefined) return items;
+  const next = [...items];
+  next[index] = other;
+  next[target] = item;
+  return next;
+}
+
+export function renameProgram(draft: ProgramDraft, name: string): ProgramDraft {
+  return { ...draft, name };
+}
+
+export function addDay(draft: ProgramDraft): ProgramDraft {
+  return { ...draft, days: [...draft.days, { id: null, name: '', exercises: [] }] };
+}
+
+export function renameDay(draft: ProgramDraft, dayIndex: number, name: string): ProgramDraft {
+  return editDay(draft, dayIndex, (day) => ({ ...day, name }));
+}
+
+export function moveDay(draft: ProgramDraft, dayIndex: number, by: -1 | 1): ProgramDraft {
+  return { ...draft, days: moved(draft.days, dayIndex, by) };
+}
+
+export function removeDay(draft: ProgramDraft, dayIndex: number): ProgramDraft {
+  return { ...draft, days: draft.days.filter((_, i) => i !== dayIndex) };
+}
+
+/** An exercise is in a day once at most: adding it again changes nothing. */
+export function addExerciseToDay(draft: ProgramDraft, dayIndex: number, exercise: DayExerciseDraft): ProgramDraft {
+  return editDay(draft, dayIndex, (day) =>
+    day.exercises.some((e) => e.exerciseId === exercise.exerciseId)
+      ? day
+      : { ...day, exercises: [...day.exercises, exercise] },
+  );
+}
+
+export function updateExerciseInDay(
+  draft: ProgramDraft,
+  dayIndex: number,
+  exerciseId: ExerciseId,
+  patch: Partial<Omit<DayExerciseDraft, 'exerciseId'>>,
+): ProgramDraft {
+  return editDay(draft, dayIndex, (day) => ({
+    ...day,
+    exercises: day.exercises.map((e) => (e.exerciseId === exerciseId ? { ...e, ...patch } : e)),
+  }));
+}
+
+export function moveExerciseInDay(
+  draft: ProgramDraft,
+  dayIndex: number,
+  exerciseIndex: number,
+  by: -1 | 1,
+): ProgramDraft {
+  return editDay(draft, dayIndex, (day) => ({ ...day, exercises: moved(day.exercises, exerciseIndex, by) }));
+}
+
+/** Only unlinks: the exercise and its history stay. */
+export function removeExerciseFromDay(draft: ProgramDraft, dayIndex: number, exerciseId: ExerciseId): ProgramDraft {
+  return editDay(draft, dayIndex, (day) => ({
+    ...day,
+    exercises: day.exercises.filter((e) => e.exerciseId !== exerciseId),
+  }));
+}
+
+/**
+ * The draft as it will be saved: names trimmed, and an empty name replaced by "Program" or
+ * "Day n". Returns null for a new program with no name and no days, which is not saved at all.
+ */
+export function readyToSave(draft: ProgramDraft): ProgramDraft | null {
+  const name = draft.name.trim();
+  if (draft.id === null && name === '' && draft.days.length === 0) return null;
+  return {
+    ...draft,
+    name: name === '' ? DEFAULT_PROGRAM_NAME : name,
+    days: draft.days.map((day, index) => {
+      const dayName = day.name.trim();
+      return { ...day, name: dayName === '' ? defaultDayName(index) : dayName };
+    }),
+  };
+}
+
+/** What a save does, in storage terms. Shared only between src/logic and src/db. */
+export type ProgramSavePlan = {
+  /** null = insert the program. */
+  programId: ProgramId | null;
+  name: string;
+  /** The days to keep, in their new order. id null = insert. Each day's links are replaced by `exercises`. */
+  days: readonly DayDraft[];
+  /** Days removed from the draft that have history: they are hidden. */
+  hideDays: readonly DayId[];
+  /** Days removed from the draft that have no history: they are deleted. */
+  deleteDays: readonly DayId[];
+};
+
+/**
+ * The single home of "nothing logged is ever erased". A day missing from the draft is hidden if
+ * it is in daysWithHistory, else deleted. A link missing from the draft is always deleted
+ * (unlinking). No id in daysWithHistory is ever in deleteDays.
+ * `current` is the stored program, or null for a new one.
+ */
+export function planProgramSave(
+  current: ProgramDraft | null,
+  draft: ProgramDraft,
+  daysWithHistory: ReadonlySet<DayId>,
+): ProgramSavePlan {
+  const kept = new Set(draft.days.map((day) => day.id));
+  const removed = (current?.days ?? []).flatMap((day) => (day.id === null || kept.has(day.id) ? [] : [day.id]));
+  return {
+    programId: draft.id,
+    name: draft.name,
+    days: draft.days,
+    hideDays: removed.filter((id) => daysWithHistory.has(id)),
+    deleteDays: removed.filter((id) => !daysWithHistory.has(id)),
+  };
+}
