@@ -1,5 +1,3 @@
-import { Placeholder } from '@/ui/Placeholder';
+import { TodayScreen } from '@/ui/today/TodayScreen';
 
-export default function TodayScreen() {
-  return <Placeholder title="Today" note="Your next workout will show here." />;
-}
+export default TodayScreen;

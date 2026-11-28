@@ -9,6 +9,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { DatabaseProvider } from '@/db/database';
 import { useTheme } from '@/ui/theme';
 
 export default function RootLayout() {
@@ -27,7 +28,9 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.ground } }} />
+      <DatabaseProvider>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.ground } }} />
+      </DatabaseProvider>
     </SafeAreaProvider>
   );
 }

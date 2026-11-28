@@ -29,6 +29,10 @@ npx expo export --platform web   # proves the web build bundles
   (`Cross-Origin-Embedder-Policy` and `Cross-Origin-Opener-Policy`). `metro.config.js` adds them on the
   dev server. They only reach the page itself when `web.output` in `app.json` is `static`, so keep
   that setting. A blank screen on web usually means these headers are missing.
+- Data survives a page reload: the browser keeps the database in the site's private file storage
+  (seen in Chromium: reloading does not seed a second program). Clearing site data, or serving the
+  app from another port, starts again from the seeded sample program.
+- Two tabs on the same database at once are not tested. Use one tab.
 - Browsers have no haptics, so the tick on a finished set cannot be felt there.
 
 ## Folders
