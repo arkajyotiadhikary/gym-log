@@ -83,6 +83,7 @@ export async function getExerciseProgress(
      ORDER BY s.finishedAt DESC, s.id DESC, l.setIndex`,
     id,
   );
+  // Sets arrive grouped by session. The list type is writable here only so they can be pushed.
   const sessions: (ProgressSession & { sets: { weightKg: number; reps: number }[] })[] = [];
   for (const set of sets) {
     let session = sessions[sessions.length - 1];

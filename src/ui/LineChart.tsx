@@ -62,8 +62,11 @@ export function LineChart(props: {
           )}
         </View>
       </View>
-      <View style={styles.ends}>
-        <Text style={[styles.endText, { color: theme.muted }]}>{values.length === 1 ? '' : props.startLabel}</Text>
+      {/* A single dot sits in the middle, so its one label does too. */}
+      <View style={[styles.ends, values.length === 1 && styles.endsSingle]}>
+        {values.length === 1 ? null : (
+          <Text style={[styles.endText, { color: theme.muted }]}>{props.startLabel}</Text>
+        )}
         <Text style={[styles.endText, { color: theme.muted }]}>{props.endLabel}</Text>
       </View>
     </View>
@@ -79,5 +82,6 @@ const styles = StyleSheet.create({
   scaleText: { fontFamily: fonts.numMedium, fontSize: 17, lineHeight: 20 },
   plot: { flex: 1, height: HEIGHT },
   ends: { flexDirection: 'row', justifyContent: 'space-between', marginLeft: SCALE_WIDTH, marginTop: 4 },
+  endsSingle: { justifyContent: 'center' },
   endText: { fontFamily: fonts.body, fontSize: 14 },
 });
