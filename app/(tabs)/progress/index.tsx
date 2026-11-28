@@ -1,5 +1,3 @@
-import { Placeholder } from '@/ui/Placeholder';
+import { ProgressScreen } from '@/ui/progress/ProgressScreen';
 
-export default function ProgressScreen() {
-  return <Placeholder title="Progress" note="Your progress will show here." />;
-}
+export default ProgressScreen;
