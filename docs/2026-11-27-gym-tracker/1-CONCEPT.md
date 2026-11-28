@@ -94,8 +94,8 @@ All from the request.
   background, white surfaces, one blue accent used only for "done" and "improved". Big numbers, touch
   targets of at least 48px, readable at arm's length.
 - The Today screen matches the flow and feel of the prototype in `docs/prototype-today.html`.
-- Data model: the request's six tables, with these additions decided in charting: DayExercise has its
-  own id and a starting weight; Exercise, Program and ProgramDay can be hidden instead of deleted;
+- Data model: the request's six tables, with these additions decided in charting: DayExercise has a
+  starting weight; Exercise, Program and ProgramDay can be hidden instead of deleted;
   Session keeps a copy of the program and day names; a SetLog row exists only for a checked set, and
   weight 0 means bodyweight, shown as "BW". The request's starting point: Exercise (id, name, isBodyweight); Program (id,
   name, isActive); ProgramDay (id, programId, name, order); DayExercise (dayId, exerciseId, order,
@@ -123,3 +123,4 @@ All from the request.
 - 2026-11-28: Today, Programs, Progress and Constraints changed during charting (Workout in progress; First weight for an exercise with no history; Editing programs that already have history; Progress chart metric; Data model changes).
 - 2026-11-28: Constraints changed during charting (How the app gets on the phone).
 - 2026-11-28: Today changed during architecture sign-off (picking a different day keeps checked sets).
+- 2026-11-28: Constraints changed at architecture sign-off (DayExercise keeps no id of its own; see 2-ARCHITECTURE.md, Trade-offs).
