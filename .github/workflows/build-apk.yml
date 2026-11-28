@@ -1,0 +1,104 @@
+name: Build APK
+
+# Builds a signed Android APK and attaches it to a new GitHub release.
+# A merged pull request is a push to the default branch, so that is the trigger.
+on:
+  push:
+    branches: [gym-tracker-v1]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Two merges close together build one after the other, so build numbers stay in order.
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - run: npm ci
+
+      - name: Check the code before building
+        run: |
+          npm run typecheck
+          npm test
+
+      # Android only installs an update when the build number is higher than the
+      # installed one. The run number goes up by one on every run.
+      - name: Set the version
+        id: version
+        run: |
+          jq --argjson code "$GITHUB_RUN_NUMBER" '.expo.android.versionCode = $code' app.json > app.tmp.json
+          mv app.tmp.json app.json
+          echo "name=$(jq -r .expo.version app.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install
+
+      # Every release must be signed with the same key. Android refuses to update an
+      # installed app when the key changes, and the user would lose their data.
+      - name: Load the signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::The ANDROID_KEYSTORE_BASE64 secret is missing. See the README."
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.p12"
+
+      - name: Build the APK
+        working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          ./gradlew assembleRelease --no-daemon \
+            -PreactNativeArchitectures=arm64-v8a,armeabi-v7a \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/release.p12" \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias=gymlog \
+            -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD"
+
+      - name: Name the APK
+        id: apk
+        run: |
+          file="gym-log-${{ steps.version.outputs.name }}-build-$GITHUB_RUN_NUMBER.apk"
+          mv android/app/build/outputs/apk/release/app-release.apk "$file"
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+
+      - name: Check the APK is signed with the release key
+        run: |
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          "$apksigner" verify --print-certs "${{ steps.apk.outputs.file }}" | tee certs.txt
+          grep -q "CN=Gym Log" certs.txt
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.version.outputs.name }}-build.$GITHUB_RUN_NUMBER" \
+            "${{ steps.apk.outputs.file }}" \
+            --target "$GITHUB_SHA" \
+            --title "Gym Log ${{ steps.version.outputs.name }} (build $GITHUB_RUN_NUMBER)" \
+            --generate-notes

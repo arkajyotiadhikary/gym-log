@@ -81,9 +81,34 @@ kilograms. No iPhone build has been tried.
 
 ## Status
 
-Version 1. It runs on a real Android phone through Expo Go. There is no installable app file
-(APK) and no store listing yet. The rules for pre-filling sets and picking the next day have unit
+Version 1. It runs on a real Android phone, from an installable app file (APK) or through Expo
+Go. There is no store listing yet. The rules for pre-filling sets and picking the next day have unit
 tests. The database code has no automated tests yet.
+
+## Install on Android
+
+You only need an Android phone.
+
+1. On the phone, open the [releases page](https://github.com/arkajyotiadhikary/gym-log/releases/latest)
+   and download the `.apk` file.
+2. Open the downloaded file. Android asks once to allow installs from your browser. Allow it.
+3. Tap Install, then open Gym Log.
+
+To update, install a newer APK over the old one. Your logged workouts stay.
+
+## How the APK is built
+
+`.github/workflows/build-apk.yml` runs on GitHub every time a pull request is merged into
+`gym-tracker-v1`. It runs the checks, builds a signed APK and attaches it to a new release.
+Changes that only touch documents do not start a build. The workflow can also be started by hand
+from the Actions tab.
+
+- The build number is the workflow run number, so each release installs over the one before.
+- The APK holds the two ARM builds that real phones use. It does not run on x86 emulators.
+- Every release is signed with the same key. The key and its password live in two repository
+  secrets, `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`. Keep a backup of the key
+  file. If the key is lost, new builds cannot update the installed app, and users must uninstall
+  it and lose their data.
 
 ## Run it
 
