@@ -103,6 +103,8 @@ To update, install a newer APK over the old one. Your logged workouts stay.
 Changes that only touch documents do not start a build. The workflow can also be started by hand
 from the Actions tab.
 
+`.github/workflows/checks.yml` runs the type check, lint and tests on every pull request.
+
 - The build number is the workflow run number, so each release installs over the one before.
 - The APK holds the two ARM builds that real phones use. It does not run on x86 emulators.
 - Every release is signed with the same key. The key and its password live in two repository
@@ -134,6 +136,7 @@ The design documents are in `docs/2026-11-27-gym-tracker/`.
 ```bash
 npm test             # unit tests (Jest)
 npm run typecheck    # TypeScript, strict mode
+npm run lint         # ESLint with Expo's rules, no warnings allowed
 npx expo export --platform web   # proves the web build bundles
 ```
 
