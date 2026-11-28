@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fonts, useTheme } from '@/ui/theme';
@@ -10,7 +10,8 @@ export function Sheet(props: { visible: boolean; title: string; onClose: () => v
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={props.visible} transparent animationType="fade" onRequestClose={props.onClose}>
-      <View style={styles.fill}>
+      {/* Keeps a sheet with a text field above the keyboard. */}
+      <KeyboardAvoidingView behavior="padding" style={styles.fill}>
         <Pressable
           accessibilityLabel="Close"
           style={[StyleSheet.absoluteFill, { backgroundColor: theme.scrim }]}
@@ -22,7 +23,7 @@ export function Sheet(props: { visible: boolean; title: string; onClose: () => v
           </Text>
           {props.children}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

@@ -60,6 +60,11 @@ export function removeDay(draft: ProgramDraft, dayIndex: number): ProgramDraft {
   return { ...draft, days: draft.days.filter((_, i) => i !== dayIndex) };
 }
 
+/** How an exercise starts in a day: 3 sets of 8 at 20 kg, or at 0 kg for a bodyweight exercise. */
+export function newDayExercise(exercise: { id: ExerciseId; isBodyweight: boolean }): DayExerciseDraft {
+  return { exerciseId: exercise.id, targetSets: 3, targetReps: 8, startWeightKg: exercise.isBodyweight ? 0 : 20 };
+}
+
 /** An exercise is in a day once at most: adding it again changes nothing. */
 export function addExerciseToDay(draft: ProgramDraft, dayIndex: number, exercise: DayExerciseDraft): ProgramDraft {
   return editDay(draft, dayIndex, (day) =>
@@ -96,6 +101,32 @@ export function removeExerciseFromDay(draft: ProgramDraft, dayIndex: number, exe
     ...day,
     exercises: day.exercises.filter((e) => e.exerciseId !== exerciseId),
   }));
+}
+
+/** Drops an exercise from every day. For an exercise that was deleted for good. */
+export function removeExerciseEverywhere(draft: ProgramDraft, exerciseId: ExerciseId): ProgramDraft {
+  return {
+    ...draft,
+    days: draft.days.map((day) => ({ ...day, exercises: day.exercises.filter((e) => e.exerciseId !== exerciseId) })),
+  };
+}
+
+/**
+ * Keeps start weights in step when an exercise is switched to or from bodyweight: 0 kg once it
+ * is bodyweight, and 20 kg where it was 0 once it is not.
+ */
+export function applyBodyweightSwitch(draft: ProgramDraft, exerciseId: ExerciseId, isBodyweight: boolean): ProgramDraft {
+  return {
+    ...draft,
+    days: draft.days.map((day) => ({
+      ...day,
+      exercises: day.exercises.map((e) => {
+        if (e.exerciseId !== exerciseId) return e;
+        if (isBodyweight) return { ...e, startWeightKg: 0 };
+        return e.startWeightKg === 0 ? { ...e, startWeightKg: 20 } : e;
+      }),
+    })),
+  };
 }
 
 /**

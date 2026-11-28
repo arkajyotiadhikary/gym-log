@@ -1,12 +1,15 @@
 import {
   addDay,
   addExerciseToDay,
+  applyBodyweightSwitch,
   emptyProgramDraft,
   moveDay,
   moveExerciseInDay,
+  newDayExercise,
   planProgramSave,
   readyToSave,
   removeDay,
+  removeExerciseEverywhere,
   removeExerciseFromDay,
   renameDay,
   renameProgram,
@@ -60,6 +63,29 @@ describe('draft edits', () => {
     ]);
     expect(moveExerciseInDay(two, 0, 1, -1).days[0]?.exercises.map((e) => e.exerciseId)).toEqual([squat, bench]);
     expect(removeExerciseFromDay(two, 0, bench).days[0]?.exercises).toEqual([link(squat)]);
+  });
+});
+
+describe('exercises across the draft', () => {
+  test('a new link starts at 3 × 8 with 20 kg, or 0 kg for bodyweight', () => {
+    expect(newDayExercise({ id: bench, isBodyweight: false })).toEqual(link(bench));
+    expect(newDayExercise({ id: squat, isBodyweight: true })).toEqual({ ...link(squat), startWeightKg: 0 });
+  });
+
+  test('a deleted exercise leaves every day', () => {
+    const both = addExerciseToDay(stored, 2, link(bench));
+    expect(removeExerciseEverywhere(both, bench).days.map((d) => d.exercises)).toEqual([[], [], [link(squat)]]);
+  });
+
+  test('switching to bodyweight zeroes the start weight; switching back restores 20 kg only where it was 0', () => {
+    const heavy = updateExerciseInDay(addExerciseToDay(stored, 1, link(bench)), 1, bench, { startWeightKg: 10 });
+    const asBodyweight = applyBodyweightSwitch(heavy, bench, true);
+    expect(asBodyweight.days.map((d) => d.exercises.map((e) => e.startWeightKg))).toEqual([[0], [0], [20]]);
+
+    const weighted = updateExerciseInDay(asBodyweight, 1, bench, { startWeightKg: 5 });
+    expect(applyBodyweightSwitch(weighted, bench, false).days.map((d) => d.exercises.map((e) => e.startWeightKg))).toEqual(
+      [[20], [5], [20]],
+    );
   });
 });
 
