@@ -1,9 +1,21 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { useDb } from '@/db/database';
-import { loadToday } from '@/db/workout';
-import { buildTodayView, emptyDraft, type TodayData, type TodayDraft, type TodayView } from '@/logic/today';
+import { loadToday, logSet, unlogSet } from '@/db/workout';
+import {
+  addRow,
+  buildTodayView,
+  emptyDraft,
+  holdNumbers,
+  type TodayData,
+  type TodayDraft,
+  type TodayExercise,
+  type TodayRow,
+  type TodayView,
+} from '@/logic/today';
+import type { SetNumbers } from '@/logic/types';
+import { tick } from '@/ui/haptics';
 
 export type TodayState =
   | { kind: 'loading' }
@@ -11,27 +23,64 @@ export type TodayState =
   | { kind: 'noDays'; programName: string }
   | { kind: 'ready'; view: TodayView };
 
-/** The Today screen's data: stored workout joined with the unsaved draft. */
-export function useToday(): { state: TodayState } {
+export type TodayActions = {
+  /** Marks the row done at its shown numbers, or undoes it if it is done. */
+  toggle: (exercise: TodayExercise, row: TodayRow) => void;
+  /** Marks the row done at the given numbers. */
+  save: (exercise: TodayExercise, row: TodayRow, numbers: SetNumbers) => void;
+  addSet: (exercise: TodayExercise) => void;
+};
+
+/** The Today screen's data and actions: the stored workout joined with the unsaved draft. */
+export function useToday(): { state: TodayState; actions: TodayActions } {
   const db = useDb();
   const [data, setData] = useState<TodayData | null>(null);
-  const [draft] = useState<TodayDraft>(emptyDraft);
+  const [draft, setDraft] = useState<TodayDraft>(emptyDraft);
+  // Only the newest load may land, so a slow early read cannot overwrite a later one.
+  const loadCounter = useRef(0);
+
+  const reload = useCallback(async () => {
+    const mine = ++loadCounter.current;
+    const loaded = await loadToday(db);
+    if (mine === loadCounter.current) setData(loaded);
+  }, [db]);
 
   // Reload on every focus: it is the only way edits made in another tab arrive here.
   useFocusEffect(
     useCallback(() => {
-      let cancelled = false;
-      void loadToday(db).then((loaded) => {
-        if (!cancelled) setData(loaded);
-      });
-      return () => {
-        cancelled = true;
-      };
-    }, [db]),
+      void reload();
+    }, [reload]),
   );
 
-  if (data === null) return { state: { kind: 'loading' } };
-  if (data.kind === 'noActiveProgram') return { state: { kind: 'noActiveProgram' } };
-  if (data.kind === 'noDays') return { state: { kind: 'noDays', programName: data.programName } };
-  return { state: { kind: 'ready', view: buildTodayView(data, draft) } };
+  const view = data?.kind === 'ready' ? buildTodayView(data, draft) : null;
+
+  const actions: TodayActions = {
+    toggle(exercise, row) {
+      if (view === null) return;
+      if (row.done) {
+        // The row keeps its numbers after the undo.
+        setDraft((d) => holdNumbers(d, exercise.exerciseId, row.setIndex, row.numbers));
+        void unlogSet(db, { exerciseId: exercise.exerciseId, setIndex: row.setIndex }).finally(reload);
+      } else {
+        actions.save(exercise, row, row.numbers);
+      }
+    },
+    save(exercise, row, numbers) {
+      if (view === null) return;
+      tick();
+      void logSet(db, {
+        dayId: view.dayId,
+        set: { exerciseId: exercise.exerciseId, setIndex: row.setIndex, numbers },
+      }).finally(reload);
+    },
+    addSet(exercise) {
+      const last = exercise.rows[exercise.rows.length - 1];
+      setDraft((d) => addRow(d, exercise.exerciseId, last === undefined ? 0 : last.setIndex + 1));
+    },
+  };
+
+  if (data === null) return { state: { kind: 'loading' }, actions };
+  if (data.kind === 'noActiveProgram') return { state: { kind: 'noActiveProgram' }, actions };
+  if (data.kind === 'noDays') return { state: { kind: 'noDays', programName: data.programName }, actions };
+  return { state: { kind: 'ready', view: buildTodayView(data, draft) }, actions };
 }

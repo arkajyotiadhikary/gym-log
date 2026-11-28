@@ -13,7 +13,9 @@ import type {
   SetNumbers,
 } from '@/logic/types';
 
+import { InvariantError } from './errors';
 import { raw, type Db } from './handle';
+import { serial } from './queue';
 
 type DayRow = { id: number; programId: number; name: string; position: number; archivedAt: number | null };
 
@@ -209,4 +211,72 @@ export async function loadToday(db: Db): Promise<TodayData> {
       .sort((a, b) => a.position - b.position)
       .map(toDayRef),
   };
+}
+
+/**
+ * Marks a set done. Opens a session for dayId if none is open, with a copy of the program and day
+ * names. Logging the same row again replaces its numbers, so a double tap is harmless.
+ * Throws InvariantError if the open session belongs to another day.
+ */
+export function logSet(db: Db, input: { dayId: DayId; set: LoggedSet }): Promise<SessionId> {
+  const sqlite = raw(db);
+  const { dayId, set } = input;
+  return serial(async () => {
+    let sessionId = 0;
+    await sqlite.withTransactionAsync(async () => {
+      const open = await sqlite.getFirstAsync<{ id: number; dayId: number }>(
+        'SELECT id, dayId FROM Session WHERE finishedAt IS NULL',
+      );
+      if (open !== null && open.dayId !== dayId) {
+        throw new InvariantError(`The open workout belongs to day ${open.dayId}, not day ${dayId}.`);
+      }
+      sessionId = open?.id ?? (await openSession(db, dayId));
+      await sqlite.runAsync(
+        `INSERT INTO SetLog (sessionId, exerciseId, setIndex, weightKg, reps, completedAt)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT (sessionId, exerciseId, setIndex)
+         DO UPDATE SET weightKg = excluded.weightKg, reps = excluded.reps`,
+        sessionId,
+        set.exerciseId,
+        set.setIndex,
+        set.numbers.weightKg,
+        set.numbers.reps,
+        Date.now(),
+      );
+    });
+    return sessionId as SessionId;
+  });
+}
+
+/** Undoes a check. Does nothing if there is no such row. The session stays open, even if empty. */
+export function unlogSet(db: Db, input: { exerciseId: ExerciseId; setIndex: number }): Promise<void> {
+  const sqlite = raw(db);
+  return serial(async () => {
+    await sqlite.runAsync(
+      `DELETE FROM SetLog
+       WHERE sessionId = (SELECT id FROM Session WHERE finishedAt IS NULL)
+         AND exerciseId = ? AND setIndex = ?`,
+      input.exerciseId,
+      input.setIndex,
+    );
+  });
+}
+
+/** Inserts the open session for a day. The caller holds the transaction. */
+async function openSession(db: Db, dayId: DayId): Promise<number> {
+  const sqlite = raw(db);
+  const names = await sqlite.getFirstAsync<{ dayName: string; programName: string }>(
+    `SELECT d.name AS dayName, p.name AS programName
+     FROM ProgramDay d JOIN Program p ON p.id = d.programId WHERE d.id = ?`,
+    dayId,
+  );
+  if (names === null) throw new InvariantError(`Day ${dayId} does not exist.`);
+  const inserted = await sqlite.runAsync(
+    'INSERT INTO Session (dayId, programName, dayName, startedAt) VALUES (?, ?, ?, ?)',
+    dayId,
+    names.programName,
+    names.dayName,
+    Date.now(),
+  );
+  return inserted.lastInsertRowId;
 }

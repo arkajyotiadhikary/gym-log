@@ -1,16 +1,19 @@
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { TodayView } from '@/logic/today';
+import type { TodayExercise, TodayRow, TodayView } from '@/logic/today';
 import { Placeholder } from '@/ui/Placeholder';
 import { fonts, useTheme } from '@/ui/theme';
 
 import { ExerciseCard } from './ExerciseCard';
+import { SetEditorSheet } from './SetEditorSheet';
 import { useToday } from './useToday';
 
 export function TodayScreen() {
   const theme = useTheme();
-  const { state } = useToday();
+  const { state, actions } = useToday();
+  const [editing, setEditing] = useState<{ exercise: TodayExercise; row: TodayRow; setNumber: number } | null>(null);
 
   if (state.kind === 'loading') return <View style={[styles.screen, { backgroundColor: theme.ground }]} />;
   if (state.kind === 'noActiveProgram') {
@@ -28,9 +31,28 @@ export function TodayScreen() {
         {view.exercises.length === 0 ? (
           <Text style={[styles.sub, { color: theme.muted }]}>This day has no exercises yet. Add some in Programs.</Text>
         ) : (
-          view.exercises.map((exercise) => <ExerciseCard key={exercise.exerciseId} exercise={exercise} />)
+          view.exercises.map((exercise) => (
+            <ExerciseCard
+              key={exercise.exerciseId}
+              exercise={exercise}
+              onToggle={(row) => actions.toggle(exercise, row)}
+              onEdit={(row, setNumber) => setEditing({ exercise, row, setNumber })}
+              onAddSet={() => actions.addSet(exercise)}
+            />
+          ))
         )}
       </ScrollView>
+      {editing === null ? null : (
+        <SetEditorSheet
+          title={`${editing.exercise.name}, set ${editing.setNumber}`}
+          initial={editing.row.numbers}
+          onClose={() => setEditing(null)}
+          onSave={(numbers) => {
+            actions.save(editing.exercise, editing.row, numbers);
+            setEditing(null);
+          }}
+        />
+      )}
     </SafeAreaView>
   );
 }
