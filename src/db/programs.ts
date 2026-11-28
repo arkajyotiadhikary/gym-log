@@ -165,8 +165,8 @@ export function saveProgram(
   draft: ProgramDraft,
 ): Promise<{ programId: ProgramId; hiddenDayNames: readonly string[] }> {
   const sqlite = raw(db);
-  validate(draft);
   return serial(async () => {
+    validate(draft);
     let saved: { programId: ProgramId; hiddenDayNames: readonly string[] } | undefined;
     await sqlite.withTransactionAsync(async () => {
       const current = draft.id === null ? null : await readDraft(sqlite, draft.id);
