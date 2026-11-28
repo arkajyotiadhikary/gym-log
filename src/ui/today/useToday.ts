@@ -61,46 +61,64 @@ export function useToday(): { state: TodayState; actions: TodayActions } {
     }, [reload]),
   );
 
+  // Set while Finish or a day switch is saving. Taps on the old screen are dropped until it lands.
+  const changingWorkout = useRef(false);
+
+  /** Runs a write, then reloads. A failed write is reported; the reload shows what was really saved. */
+  const write = (task: Promise<unknown>) =>
+    task.catch((error: unknown) => console.warn('Saving failed', error)).then(reload);
+
+  const changeWorkout = (task: Promise<unknown>) => {
+    changingWorkout.current = true;
+    void write(task).finally(() => {
+      changingWorkout.current = false;
+    });
+  };
+
   const view = data?.kind === 'ready' ? buildTodayView(data, draft) : null;
 
   const actions: TodayActions = {
     toggle(exercise, row) {
-      if (view === null) return;
+      if (view === null || changingWorkout.current) return;
       if (row.done) {
         // The row keeps its numbers after the undo.
         setDraft((d) => holdNumbers(d, exercise.exerciseId, row.setIndex, row.numbers));
-        void unlogSet(db, { exerciseId: exercise.exerciseId, setIndex: row.setIndex }).finally(reload);
+        void write(unlogSet(db, { exerciseId: exercise.exerciseId, setIndex: row.setIndex }));
       } else {
         actions.save(exercise, row, row.numbers);
       }
     },
     save(exercise, row, numbers) {
-      if (view === null) return;
+      if (view === null || changingWorkout.current) return;
       tick();
-      void logSet(db, {
-        dayId: view.dayId,
-        set: { exerciseId: exercise.exerciseId, setIndex: row.setIndex, numbers },
-      }).finally(reload);
+      void write(
+        logSet(db, {
+          dayId: view.dayId,
+          set: { exerciseId: exercise.exerciseId, setIndex: row.setIndex, numbers },
+        }),
+      );
     },
     addSet(exercise) {
+      if (changingWorkout.current) return;
       const last = exercise.rows[exercise.rows.length - 1];
       setDraft((d) => addRow(d, exercise.exerciseId, last === undefined ? 0 : last.setIndex + 1));
     },
     pickDay(dayId) {
-      if (view === null || dayId === view.dayId) return;
+      if (view === null || dayId === view.dayId || changingWorkout.current) return;
       setDraft(emptyDraft);
-      void switchDay(db, dayId).finally(reload);
+      changeWorkout(switchDay(db, dayId));
     },
     finish() {
+      if (changingWorkout.current) return;
       setDraft(emptyDraft);
-      void finishWorkout(db)
-        .then((result) => {
+      changeWorkout(
+        finishWorkout(db).then((result) => {
           if (result.kind === 'finished') {
             tick();
             setSummary(result.summary);
           }
-        })
-        .finally(reload);
+        }),
+      );
     },
     startNext() {
       setSummary(null);
@@ -112,5 +130,5 @@ export function useToday(): { state: TodayState; actions: TodayActions } {
   if (data === null) return { state: { kind: 'loading' }, actions };
   if (data.kind === 'noActiveProgram') return { state: { kind: 'noActiveProgram' }, actions };
   if (data.kind === 'noDays') return { state: { kind: 'noDays', programName: data.programName }, actions };
-  return { state: { kind: 'ready', view: buildTodayView(data, draft) }, actions };
+  return view === null ? { state: { kind: 'loading' }, actions } : { state: { kind: 'ready', view }, actions };
 }

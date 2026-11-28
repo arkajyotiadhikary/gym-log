@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fonts, useTheme } from '@/ui/theme';
 
-/** A panel that slides up from the bottom. Tapping outside it, or the back button, closes it. */
+/** A panel at the bottom of the screen. Tapping outside it, or the back button, closes it. */
 export function Sheet(props: { visible: boolean; title: string; onClose: () => void; children: ReactNode }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
