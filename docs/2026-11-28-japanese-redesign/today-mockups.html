@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Today Mock-ups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&family=Dela+Gothic+One&family=Mochiy+Pop+One&family=Noto+Sans+JP:wght@400;700;900&family=Shippori+Mincho:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* Page chrome (not part of any mock-up) */
+:root {
+  --page: #E6E3DD; --page-ink: #1B1A18; --page-muted: #5E5A53; --page-line: #C9C4BB;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --page: #141312; --page-ink: #ECE9E4; --page-muted: #A39E96; --page-line: #34312D; }
+}
+:root[data-theme="dark"] { --page: #141312; --page-ink: #ECE9E4; --page-muted: #A39E96; --page-line: #34312D; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--page); color: var(--page-ink); font-family: Barlow, system-ui, sans-serif; padding: 32px 16px 64px; }
+.intro { max-width: 1180px; margin: 0 auto 28px; }
+.intro h1 { font-family: 'Barlow Condensed'; font-weight: 800; font-size: 40px; line-height: 1; }
+.intro p { color: var(--page-muted); margin-top: 8px; max-width: 70ch; line-height: 1.45; }
+.controls { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.controls button { font: 600 15px Barlow; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--page-line); background: transparent; color: var(--page-ink); cursor: pointer; min-height: 44px; }
+.controls button[aria-pressed="true"] { background: var(--page-ink); color: var(--page); }
+.grid { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 36px 28px; justify-items: center; }
+.option { width: 100%; max-width: 375px; }
+.option h2 { font: 800 26px 'Barlow Condensed'; letter-spacing: .02em; }
+.option .tag { color: var(--page-muted); font-size: 15px; margin: 4px 0 14px; line-height: 1.4; }
+.notes { margin-top: 14px; font-size: 14px; color: var(--page-muted); line-height: 1.45; }
+.notes li { margin-left: 18px; margin-bottom: 4px; }
+.jp-table { max-width: 1180px; margin: 48px auto 0; }
+.jp-table h2 { font: 800 26px 'Barlow Condensed'; }
+.jp-table p { color: var(--page-muted); margin: 6px 0 12px; }
+.jp-table table { border-collapse: collapse; width: 100%; font-size: 15px; }
+.jp-table th, .jp-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--page-line); }
+.jp-table td:nth-child(2) { font-family: 'Noto Sans JP'; font-weight: 700; }
+
+/* Shared phone frame */
+.phone { width: 100%; max-width: 375px; height: 760px; border-radius: 36px; overflow: hidden; position: relative; display: flex; flex-direction: column; box-shadow: 0 0 0 8px #0b0b0b, 0 18px 40px rgba(0,0,0,.25); }
+.scroll { flex: 1; overflow-y: auto; scrollbar-width: none; }
+.scroll::-webkit-scrollbar { display: none; }
+.check { width: 56px; height: 56px; flex: none; display: grid; place-items: center; cursor: pointer; }
+.check svg { width: 26px; height: 26px; }
+.tabs { display: flex; height: 62px; flex: none; }
+.tabs div { flex: 1; display: grid; place-items: center; align-content: center; gap: 1px; }
+
+/* ============ A. Flyer (激安チラシ) ============ */
+.a {
+  --bg: #FFF7D6; --paper: #FFFFFF; --ink: #111; --muted: #4A4A4A; --red: #E60012; --yellow: #FFE100; --blue: #0063D1;
+  --onred: #FFFFFF; --dot: rgba(230,0,18,.16); --border: #111;
+  background: var(--bg); color: var(--ink); font-family: 'Noto Sans JP', sans-serif;
+}
+.a.dark {
+  --bg: #121212; --paper: #1E1E1E; --ink: #FFF6E0; --muted: #C8C1B0; --red: #FF2D3B; --yellow: #FFE100; --blue: #4EA8FF;
+  --onred: #FFFFFF; --dot: rgba(255,225,0,.10); --border: #FFE100;
+}
+.a .hero { background: var(--red); color: var(--onred); padding: 14px 16px 18px; position: relative; overflow: hidden;
+  background-image: radial-gradient(rgba(255,255,255,.22) 1.4px, transparent 1.6px); background-size: 8px 8px; }
+.a .hero .meta { display: flex; justify-content: space-between; font: 700 12px 'Noto Sans JP'; letter-spacing: .04em; }
+.a .hero .meta b { background: var(--yellow); color: #111; padding: 1px 6px; }
+.a .hero h1 { font-family: 'Dela Gothic One'; font-size: 54px; line-height: .95; margin-top: 6px; color: var(--yellow);
+  -webkit-text-stroke: 3px #111; paint-order: stroke fill; text-shadow: 5px 5px 0 #111; }
+.a .hero .en { font: 800 30px 'Barlow Condensed'; letter-spacing: .06em; color: #fff; text-shadow: 3px 3px 0 #111; margin-top: -2px; }
+.a .burst { position: absolute; right: 8px; top: 40px; width: 100px; height: 100px; display: grid; place-items: center; text-align: center;
+  background: var(--yellow); color: var(--red); transform: rotate(10deg);
+  clip-path: polygon(50% 0,61% 13%,77% 6%,79% 23%,96% 24%,89% 40%,100% 52%,87% 62%,93% 79%,76% 80%,70% 96%,55% 87%,42% 100%,34% 85%,17% 92%,16% 75%,0 69%,11% 55%,2% 39%,18% 33%,17% 15%,35% 15%); }
+.a .burst span { font: 900 13px 'Noto Sans JP'; line-height: 1.1; }
+.a .burst strong { display: block; font: 800 36px 'Barlow Condensed'; line-height: .9; }
+.a .ticker { background: #111; color: var(--yellow); font: 700 13px 'Noto Sans JP'; padding: 6px 12px; display: flex; gap: 14px; white-space: nowrap; overflow: hidden; }
+.a .progress { margin: 12px; border: 3px solid var(--border); background: var(--paper); display: flex; align-items: stretch; }
+.a .progress .lbl { background: var(--ink); color: var(--bg); font: 900 13px 'Noto Sans JP'; writing-mode: vertical-rl; padding: 6px 4px; letter-spacing: .1em; }
+.a .progress .bar { flex: 1; padding: 8px 10px; }
+.a .progress .track { height: 14px; border: 2px solid var(--border); background: repeating-linear-gradient(-45deg, transparent 0 5px, var(--dot) 5px 10px); }
+.a .progress .fill { height: 100%; width: 27%; background: var(--red); }
+.a .progress .nums { display: flex; justify-content: space-between; font: 800 18px 'Barlow Condensed'; margin-top: 4px; }
+.a .progress .nums em { font-style: normal; color: var(--red); font-size: 22px; }
+.a .ex { margin: 0 12px 14px; border: 3px solid var(--border); background: var(--paper); box-shadow: 5px 5px 0 var(--border); }
+.a .ex-head { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--yellow); color: #111; border-bottom: 3px solid var(--border); }
+.a .ex-head .no { background: var(--red); color: #fff; font: 800 18px 'Barlow Condensed'; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; }
+.a .ex-head h3 { font: 900 18px 'Noto Sans JP'; }
+.a .ex-head small { font: 600 12px Barlow; margin-left: auto; }
+.a .row { display: flex; align-items: center; min-height: 66px; padding: 0 6px 0 10px; border-top: 2px dashed var(--muted); }
+.a .row:first-of-type { border-top: 0; }
+.a .set { font: 800 14px 'Barlow Condensed'; width: 30px; color: var(--muted); }
+.a .nums-set { flex: 1; display: flex; align-items: baseline; gap: 4px; }
+.a .big { font: 800 36px 'Barlow Condensed'; line-height: 1; }
+.a .unit { font: 700 14px 'Noto Sans JP'; color: var(--muted); }
+.a .x { font: 700 20px Barlow; color: var(--muted); margin: 0 4px; }
+.a .ribbon { align-self: center; margin-left: 6px; background: var(--red); color: #fff; font: 800 15px 'Barlow Condensed'; padding: 2px 10px 2px 8px;
+  clip-path: polygon(0 0, 100% 0, 88% 50%, 100% 100%, 0 100%); }
+.a .check { border: 3px solid var(--border); background: var(--paper); border-radius: 50%; }
+.a .check.done { background: var(--red); border-color: var(--red); box-shadow: 3px 3px 0 var(--border); }
+.a .check .kanji { font: 900 15px 'Noto Sans JP'; color: #fff; }
+.a .row.best { background: repeating-linear-gradient(-45deg, transparent 0 8px, var(--dot) 8px 16px); }
+.a .add { display: block; font: 700 15px 'Noto Sans JP'; padding: 12px; color: var(--blue); border-top: 3px solid var(--border); min-height: 48px; }
+.a .footer { padding: 10px 12px; background: var(--bg); border-top: 3px solid var(--border); }
+.a .cta { height: 58px; background: var(--red); color: #fff; border: 3px solid #111; box-shadow: 0 5px 0 #111; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.a .cta b { font: 900 20px 'Noto Sans JP'; }
+.a .cta span { font: 800 18px 'Barlow Condensed'; letter-spacing: .06em; }
+.a .tabs { background: #111; color: #fff; }
+.a .tabs b { font: 900 15px 'Noto Sans JP'; }
+.a .tabs small { font: 600 11px Barlow; opacity: .7; }
+.a .tabs .on { background: var(--red); }
+
+/* ============ B. Pop magazine (80s/90s) ============ */
+.b {
+  --bg: #FFE9F2; --paper: #FFFFFF; --ink: #1D1340; --muted: #5D4F86; --pink: #FF2E88; --cyan: #00C2D6; --lemon: #FFE45C; --violet: #6B3BFF;
+  --shadow: #1D1340; --stripe: rgba(255,46,136,.14);
+  background: var(--bg); color: var(--ink); font-family: 'Noto Sans JP', sans-serif;
+}
+.b.dark {
+  --bg: #170F33; --paper: #22184A; --ink: #FFF1F8; --muted: #C6B9F2; --pink: #FF5AA5; --cyan: #29E0F0; --lemon: #FFE45C; --violet: #9A7BFF;
+  --shadow: #000; --stripe: rgba(41,224,240,.10);
+}
+.b .top { padding: 16px 16px 10px; position: relative; background: repeating-linear-gradient(135deg, var(--stripe) 0 12px, transparent 12px 24px); }
+.b .issue { display: inline-flex; gap: 6px; align-items: center; font: 700 11px 'Noto Sans JP'; background: var(--ink); color: var(--bg); padding: 3px 8px; border-radius: 999px; }
+.b .title { display: flex; align-items: flex-end; gap: 8px; margin-top: 8px; }
+.b .title h1 { font: 800 82px/0.82 'Barlow Condensed'; font-style: italic; color: var(--pink); text-shadow: 4px 4px 0 var(--cyan), 8px 8px 0 var(--shadow); letter-spacing: -.01em; }
+.b .vert { writing-mode: vertical-rl; font: 400 17px 'Mochiy Pop One'; color: var(--violet); letter-spacing: .12em; line-height: 1; }
+.b .mascot { position: absolute; right: 12px; top: 18px; width: 96px; }
+.b .bubble { position: absolute; right: 22px; top: 112px; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 16px; padding: 4px 9px; font: 400 13px 'Mochiy Pop One'; color: var(--ink); }
+.b .bubble::after { content: ''; position: absolute; right: 26px; top: -14px; border: 6px solid transparent; border-bottom: 8px solid var(--ink); }
+.b .sub { font: 600 14px Barlow; color: var(--muted); margin-top: 10px; }
+.b .meter { display: flex; gap: 4px; margin-top: 10px; align-items: center; }
+.b .meter i { flex: 1; height: 14px; border-radius: 4px; background: var(--paper); border: 2px solid var(--ink); }
+.b .meter i.on { background: var(--pink); }
+.b .meter span { font: 800 18px 'Barlow Condensed'; margin-left: 6px; white-space: nowrap; }
+.b .ex { margin: 12px 14px 16px; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 18px; box-shadow: 6px 6px 0 var(--cyan); position: relative; }
+.b .ex:nth-of-type(even) { box-shadow: 6px 6px 0 var(--lemon); }
+.b .ex-head { display: flex; align-items: baseline; gap: 8px; padding: 10px 14px 4px; }
+.b .ex-head h3 { font: 800 22px 'Barlow Condensed'; font-style: italic; text-transform: uppercase; letter-spacing: .02em; }
+.b .ex-head small { font: 400 12px 'Mochiy Pop One'; color: var(--violet); }
+.b .row { display: flex; align-items: center; min-height: 66px; padding: 0 8px 0 14px; border-top: 2px dotted var(--muted); }
+.b .set { font: 800 15px 'Barlow Condensed'; width: 28px; height: 28px; border-radius: 50%; background: var(--lemon); color: #1D1340; display: grid; place-items: center; margin-right: 10px; }
+.b .nums-set { flex: 1; display: flex; align-items: baseline; gap: 3px; }
+.b .big { font: 800 36px 'Barlow Condensed'; line-height: 1; }
+.b .unit { font: 600 14px Barlow; color: var(--muted); }
+.b .x { font: 600 20px Barlow; color: var(--muted); margin: 0 4px; }
+.b .sticker { align-self: center; margin-left: 6px; background: var(--lemon); color: #1D1340; font: 800 15px 'Barlow Condensed'; padding: 3px 9px; border-radius: 999px; border: 2px solid var(--ink); transform: rotate(-6deg); }
+.b .sticker.best { background: var(--pink); color: #fff; font-family: 'Mochiy Pop One'; font-size: 12px; transform: rotate(5deg); }
+.b .check { border-radius: 16px; border: 2.5px solid var(--ink); background: var(--bg); }
+.b .check.done { background: var(--pink); box-shadow: 3px 3px 0 var(--ink); }
+.b .add { display: block; padding: 12px 14px; font: 400 14px 'Mochiy Pop One'; color: var(--violet); border-top: 2px dotted var(--muted); min-height: 48px; }
+.b .footer { padding: 10px 14px; }
+.b .cta { height: 58px; border-radius: 999px; background: var(--violet); color: #fff; border: 2.5px solid var(--ink); box-shadow: 0 5px 0 var(--ink); display: flex; align-items: center; justify-content: center; gap: 10px; }
+.b .cta b { font: 800 22px 'Barlow Condensed'; font-style: italic; letter-spacing: .04em; }
+.b .cta span { font: 400 13px 'Mochiy Pop One'; opacity: .9; }
+.b .tabs { background: var(--paper); border-top: 2.5px solid var(--ink); }
+.b .tabs b { font: 400 14px 'Mochiy Pop One'; }
+.b .tabs small { font: 600 11px Barlow; color: var(--muted); }
+.b .tabs .on b { color: var(--pink); }
+
+/* ============ C. Calm modern (静かなモダン) ============ */
+.c {
+  --bg: #F4F0E8; --paper: #FBF9F4; --ink: #1F1D1A; --muted: #6A645B; --line: #D9D2C5; --shu: #C8361D; --shu-soft: #F3DED6;
+  background: var(--bg); color: var(--ink); font-family: 'Noto Sans JP', sans-serif;
+}
+.c.dark {
+  --bg: #161513; --paper: #1E1C19; --ink: #EDE8DE; --muted: #A69F93; --line: #36322C; --shu: #F0603F; --shu-soft: #3A211A;
+}
+.c .top { display: flex; gap: 14px; padding: 22px 18px 14px; border-bottom: 1px solid var(--line); }
+.c .vert { writing-mode: vertical-rl; font: 800 44px/1 'Shippori Mincho'; letter-spacing: .08em; }
+.c .head-r { flex: 1; display: flex; flex-direction: column; }
+.c .date { font: 500 12px 'Noto Sans JP'; color: var(--muted); letter-spacing: .14em; }
+.c h1 { font: 800 58px/0.95 'Barlow Condensed'; margin-top: 4px; }
+.c .sub { font: 400 14px Barlow; color: var(--muted); margin-top: 4px; }
+.c .hanko { margin-top: auto; align-self: flex-end; width: 62px; height: 62px; border: 2.5px solid var(--shu); color: var(--shu); border-radius: 8px; display: grid; place-items: center; text-align: center; transform: rotate(-4deg); }
+.c .hanko b { font: 800 22px/1 'Shippori Mincho'; display: block; }
+.c .hanko small { font: 700 12px 'Barlow Condensed'; letter-spacing: .06em; }
+.c .prog { display: grid; grid-template-columns: repeat(15, 1fr); gap: 3px; padding: 12px 18px 0; }
+.c .prog i { height: 6px; background: var(--line); }
+.c .prog i.on { background: var(--ink); }
+.c .prog-l { display: flex; justify-content: space-between; padding: 6px 18px 0; font: 500 12px 'Noto Sans JP'; color: var(--muted); letter-spacing: .08em; }
+.c .ex { margin: 18px 18px 6px; }
+.c .ex-head { display: flex; align-items: baseline; gap: 10px; border-bottom: 1.5px solid var(--ink); padding-bottom: 6px; }
+.c .ex-head .n { font: 500 13px 'Shippori Mincho'; color: var(--shu); }
+.c .ex-head h3 { font: 600 19px Barlow; }
+.c .ex-head small { margin-left: auto; font: 500 12px 'Noto Sans JP'; color: var(--muted); letter-spacing: .1em; }
+.c .row { display: flex; align-items: center; min-height: 66px; border-bottom: 1px solid var(--line); }
+.c .set { font: 500 14px 'Barlow Condensed'; width: 28px; color: var(--muted); }
+.c .nums-set { flex: 1; display: flex; align-items: baseline; gap: 3px; }
+.c .big { font: 700 34px 'Barlow Condensed'; line-height: 1; }
+.c .unit { font: 400 14px Barlow; color: var(--muted); }
+.c .x { font: 400 18px Barlow; color: var(--muted); margin: 0 5px; }
+.c .delta { align-self: center; margin-left: 8px; font: 700 14px 'Barlow Condensed'; color: var(--shu); border: 1.5px solid var(--shu); padding: 1px 6px; }
+.c .check { border: 1.5px solid var(--ink); border-radius: 50%; }
+.c .check.done { background: var(--shu); border-color: var(--shu); }
+.c .check.done span { font: 800 18px 'Shippori Mincho'; color: #fff; }
+.c .add { display: block; padding: 12px 0; font: 500 15px Barlow; color: var(--muted); min-height: 48px; }
+.c .footer { padding: 10px 18px; border-top: 1px solid var(--line); }
+.c .cta { height: 56px; background: var(--ink); color: var(--bg); display: flex; align-items: center; justify-content: space-between; padding: 0 18px; }
+.c .cta b { font: 600 18px Barlow; }
+.c .cta span { font: 800 18px 'Shippori Mincho'; letter-spacing: .1em; }
+.c .tabs { border-top: 1px solid var(--line); }
+.c .tabs b { font: 500 15px 'Shippori Mincho'; }
+.c .tabs small { font: 500 11px Barlow; color: var(--muted); }
+.c .tabs .on b { color: var(--shu); }
+</style>
+</head>
+<body>
+
+<header class="intro">
+  <h1>Today screen: three directions</h1>
+  <p>Mock-ups for issue #12. Each one shows the same workout: Push day, 4 of 15 sets done, one new best. Set rows stay at least 64 px tall and every check button is 56 px, so logging a set is still one easy tap. Scroll inside each phone.</p>
+  <div class="controls" role="group" aria-label="Phone colour mode">
+    <button type="button" data-mode="light" aria-pressed="true">Light phones</button>
+    <button type="button" data-mode="dark" aria-pressed="false">Dark phones</button>
+  </div>
+</header>
+
+<main class="grid">
+
+<!-- ================= A ================= -->
+<section class="option">
+  <h2>A · Flyer (激安チラシ)</h2>
+  <p class="tag">Loud supermarket and drugstore flyer. Red, yellow and black. Starbursts, ribbons, thick borders, halftone dots.</p>
+  <div class="phone a" data-phone>
+    <div class="scroll">
+      <div class="hero">
+        <div class="meta"><span>11月28日（土）</span><b>1日目 / 3日</b></div>
+        <h1>プッシュ</h1>
+        <div class="en">PUSH DAY · 今日</div>
+        <div class="burst"><div><span>前回より</span><strong>+2.5</strong><span>kg!!</span></div></div>
+      </div>
+      <div class="ticker"><span>★ 本日のメニュー 3種目</span><span>★ 残り11セット</span><span>★ がんばれ！</span></div>
+      <div class="progress">
+        <div class="lbl">進捗</div>
+        <div class="bar">
+          <div class="track"><div class="fill"></div></div>
+          <div class="nums"><span>SETS DONE</span><span><em>4</em> / 15</span></div>
+        </div>
+      </div>
+
+      <div class="ex">
+        <div class="ex-head"><span class="no">1</span><h3>ベンチプレス</h3><small>Bench press</small></div>
+        <div class="row best"><span class="set">1</span><div class="nums-set"><span class="big">75</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span><span class="ribbon">新記録!</span></div><div class="check done"><span class="kanji">完了</span></div></div>
+        <div class="row"><span class="set">2</span><div class="nums-set"><span class="big">75</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span><span class="ribbon">+2.5</span></div><div class="check done"><span class="kanji">完了</span></div></div>
+        <div class="row"><span class="set">3</span><div class="nums-set"><span class="big">72.5</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span></div><div class="check"></div></div>
+        <span class="add">＋ セット追加 · Add set</span>
+      </div>
+
+      <div class="ex">
+        <div class="ex-head"><span class="no">2</span><h3>ショルダープレス</h3><small>Overhead press</small></div>
+        <div class="row"><span class="set">1</span><div class="nums-set"><span class="big">35</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span></div><div class="check done"><span class="kanji">完了</span></div></div>
+        <div class="row"><span class="set">2</span><div class="nums-set"><span class="big">35</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span></div><div class="check done"><span class="kanji">完了</span></div></div>
+        <div class="row"><span class="set">3</span><div class="nums-set"><span class="big">35</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span></div><div class="check"></div></div>
+        <span class="add">＋ セット追加 · Add set</span>
+      </div>
+    </div>
+    <div class="footer"><div class="cta"><b>トレーニング終了</b><span>FINISH</span></div></div>
+    <nav class="tabs"><div class="on"><b>今日</b><small>Today</small></div><div><b>プログラム</b><small>Programs</small></div><div><b>記録</b><small>Progress</small></div></nav>
+  </div>
+  <ul class="notes">
+    <li><strong>Feels like:</strong> a sale flyer that shouts every win.</li>
+    <li><strong>Risk:</strong> tiring to look at for a full hour. Needs care so the numbers still read first.</li>
+    <li><strong>Fonts:</strong> Dela Gothic One for headlines + Noto Sans JP Black.</li>
+  </ul>
+</section>
+
+<!-- ================= B ================= -->
+<section class="option">
+  <h2>B · Pop magazine (80s–90s)</h2>
+  <p class="tag">Retro teen magazine. Hot pink, cyan, lemon. Italic headlines with stacked shadows, stickers, diagonal stripes and a mascot.</p>
+  <div class="phone b" data-phone>
+    <div class="scroll">
+      <div class="top">
+        <span class="issue">VOL.01 · 11/28 · 今日</span>
+        <div class="bubble">いいね！</div>
+        <svg class="mascot" viewBox="0 0 100 100" aria-label="Mascot: a round dumbbell plate with a face">
+          <circle cx="50" cy="52" r="40" fill="var(--lemon)" stroke="var(--ink)" stroke-width="4"/>
+          <circle cx="50" cy="52" r="13" fill="var(--paper)" stroke="var(--ink)" stroke-width="4"/>
+          <circle cx="34" cy="40" r="4.5" fill="var(--ink)"/><circle cx="66" cy="40" r="4.5" fill="var(--ink)"/>
+          <path d="M38 72 Q50 82 62 72" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="24" cy="54" rx="6" ry="4" fill="var(--pink)" opacity=".7"/><ellipse cx="76" cy="54" rx="6" ry="4" fill="var(--pink)" opacity=".7"/>
+          <path d="M86 20 l4 -10 M92 30 l9 -4 M80 12 l-1 -9" stroke="var(--pink)" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <div class="title"><h1>PUSH!</h1><span class="vert">プッシュの日</span></div>
+        <div class="sub">Day 1 of 3 · Push Pull Legs</div>
+        <div class="meter"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span>4/15</span></div>
+      </div>
+
+      <div class="ex">
+        <div class="ex-head"><h3>Bench press</h3><small>ベンチプレス</small></div>
+        <div class="row"><span class="set">1</span><div class="nums-set"><span class="big">75</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span><span class="sticker best">自己ベスト</span></div><div class="check done"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div></div>
+        <div class="row"><span class="set">2</span><div class="nums-set"><span class="big">75</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span><span class="sticker">+2.5 kg</span></div><div class="check done"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div></div>
+        <div class="row"><span class="set">3</span><div class="nums-set"><span class="big">72.5</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span></div><div class="check"></div></div>
+        <span class="add">＋ セット追加</span>
+      </div>
+
+      <div class="ex">
+        <div class="ex-head"><h3>Overhead press</h3><small>ショルダープレス</small></div>
+        <div class="row"><span class="set">1</span><div class="nums-set"><span class="big">35</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span></div><div class="check done"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div></div>
+        <div class="row"><span class="set">2</span><div class="nums-set"><span class="big">35</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span></div><div class="check done"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div></div>
+        <div class="row"><span class="set">3</span><div class="nums-set"><span class="big">35</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span></div><div class="check"></div></div>
+        <span class="add">＋ セット追加</span>
+      </div>
+    </div>
+    <div class="footer"><div class="cta"><b>FINISH WORKOUT</b><span>おつかれ！</span></div></div>
+    <nav class="tabs"><div class="on"><b>今日</b><small>Today</small></div><div><b>メニュー</b><small>Programs</small></div><div><b>記録</b><small>Progress</small></div></nav>
+  </div>
+  <ul class="notes">
+    <li><strong>Feels like:</strong> a fun magazine with a buddy cheering you on.</li>
+    <li><strong>Mascot:</strong> an original plate character. It reacts: cheers on a best, nods on a normal set.</li>
+    <li><strong>Fonts:</strong> Mochiy Pop One for Japanese accents. One weight only, so it stays small.</li>
+  </ul>
+</section>
+
+<!-- ================= C ================= -->
+<section class="option">
+  <h2>C · Calm modern (静)</h2>
+  <p class="tag">Quiet modern Japanese print. Paper white, ink black, one vermilion red. Vertical kanji, thin rules, a red stamp.</p>
+  <div class="phone c" data-phone>
+    <div class="scroll">
+      <div class="top">
+        <div class="vert">今日</div>
+        <div class="head-r">
+          <span class="date">十一月二十八日 · 一日目</span>
+          <h1>Push</h1>
+          <span class="sub">Day 1 of 3 in Push Pull Legs</span>
+          <div class="hanko"><div><b>新記録</b><small>BEST</small></div></div>
+        </div>
+      </div>
+      <div class="prog"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="prog-l"><span>進捗</span><span>4 / 15</span></div>
+
+      <div class="ex">
+        <div class="ex-head"><span class="n">一</span><h3>Bench press</h3><small>ベンチプレス</small></div>
+        <div class="row"><span class="set">1</span><div class="nums-set"><span class="big">75</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span><span class="delta">+2.5 kg</span></div><div class="check done"><span>済</span></div></div>
+        <div class="row"><span class="set">2</span><div class="nums-set"><span class="big">75</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span><span class="delta">+2.5 kg</span></div><div class="check done"><span>済</span></div></div>
+        <div class="row"><span class="set">3</span><div class="nums-set"><span class="big">72.5</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span></div><div class="check"></div></div>
+        <span class="add">Add set</span>
+      </div>
+
+      <div class="ex">
+        <div class="ex-head"><span class="n">二</span><h3>Overhead press</h3><small>ショルダープレス</small></div>
+        <div class="row"><span class="set">1</span><div class="nums-set"><span class="big">35</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span></div><div class="check done"><span>済</span></div></div>
+        <div class="row"><span class="set">2</span><div class="nums-set"><span class="big">35</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span></div><div class="check done"><span>済</span></div></div>
+        <div class="row"><span class="set">3</span><div class="nums-set"><span class="big">35</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span></div><div class="check"></div></div>
+        <span class="add">Add set</span>
+      </div>
+    </div>
+    <div class="footer"><div class="cta"><b>Finish workout</b><span>完了</span></div></div>
+    <nav class="tabs"><div class="on"><b>今日</b><small>Today</small></div><div><b>計画</b><small>Programs</small></div><div><b>記録</b><small>Progress</small></div></nav>
+  </div>
+  <ul class="notes">
+    <li><strong>Feels like:</strong> a well-made Japanese notebook. Calm during a long session.</li>
+    <li><strong>Loud moments:</strong> the red stamp drops in only on a new best and on the finish screen.</li>
+    <li><strong>Fonts:</strong> Shippori Mincho ExtraBold for kanji. Few glyphs, so it can be cut down small.</li>
+  </ul>
+</section>
+
+</main>
+
+<section class="jp-table">
+  <h2>Japanese strings to check</h2>
+  <p>Every string below needs a check by someone who reads Japanese before it ships.</p>
+  <table>
+    <thead><tr><th>Meaning</th><th>Japanese</th><th>Used in</th></tr></thead>
+    <tbody>
+      <tr><td>Today</td><td>今日</td><td>A, B, C</td></tr>
+      <tr><td>Done (check button, finish)</td><td>完了</td><td>A, C</td></tr>
+      <tr><td>Done (stamp on a set)</td><td>済</td><td>C</td></tr>
+      <tr><td>New record</td><td>新記録</td><td>A, C</td></tr>
+      <tr><td>Personal best</td><td>自己ベスト</td><td>B</td></tr>
+      <tr><td>Push / Push day</td><td>プッシュ / プッシュの日</td><td>A, B</td></tr>
+      <tr><td>Bench press</td><td>ベンチプレス</td><td>A, B, C</td></tr>
+      <tr><td>Overhead press</td><td>ショルダープレス</td><td>A, B, C</td></tr>
+      <tr><td>Add set</td><td>セット追加</td><td>A, B</td></tr>
+      <tr><td>Finish workout</td><td>トレーニング終了</td><td>A</td></tr>
+      <tr><td>Good work! (said after effort)</td><td>おつかれ！</td><td>B</td></tr>
+      <tr><td>Nice!</td><td>いいね！</td><td>B</td></tr>
+      <tr><td>Keep going!</td><td>がんばれ！</td><td>A</td></tr>
+      <tr><td>Today's menu, 3 exercises</td><td>本日のメニュー 3種目</td><td>A</td></tr>
+      <tr><td>11 sets left</td><td>残り11セット</td><td>A</td></tr>
+      <tr><td>+2.5 kg vs last time</td><td>前回より +2.5kg</td><td>A</td></tr>
+      <tr><td>Progress (bar label)</td><td>進捗</td><td>A, C</td></tr>
+      <tr><td>Day 1 / of 3 days</td><td>1日目 / 3日 · 一日目</td><td>A, C</td></tr>
+      <tr><td>Programs tab</td><td>プログラム · メニュー · 計画</td><td>A · B · C</td></tr>
+      <tr><td>Progress tab (record)</td><td>記録</td><td>A, B, C</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<script>
+  const buttons = document.querySelectorAll('[data-mode]');
+  function setMode(mode) {
+    document.querySelectorAll('[data-phone]').forEach(p => p.classList.toggle('dark', mode === 'dark'));
+    buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  }
+  buttons.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  if (window.matchMedia('(prefers-color-scheme: dark)').matches) setMode('dark');
+</script>
+</body>
+</html>

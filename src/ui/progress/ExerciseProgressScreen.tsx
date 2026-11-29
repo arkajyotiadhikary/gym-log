@@ -1,13 +1,13 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDb } from '@/db/database';
 import { getExerciseProgress } from '@/db/progress';
 import { formatWeight } from '@/logic/delta';
 import type { ProgressMetric, ProgressPoint } from '@/logic/progress';
 import type { ExerciseId, SetNumbers } from '@/logic/types';
+import { Banner, Box, SectionHeading, StatusBarCover } from '@/ui/flyer';
 import { formatDate } from '@/ui/formatDate';
 import { IconButton } from '@/ui/IconButton';
 import { BackIcon } from '@/ui/icons';
@@ -62,21 +62,25 @@ export function ExerciseProgressScreen(props: { exerciseId: ExerciseId }) {
     progress === null || progress === 'missing' ? undefined : progress.points[progress.points.length - 1];
 
   return (
-    <SafeAreaView edges={['top']} style={[styles.screen, { backgroundColor: theme.ground }]}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.back}>
-          <IconButton label="Back to progress" onPress={leave}>
-            <BackIcon size={28} color={theme.ink} />
-          </IconButton>
-        </View>
+    <View style={[styles.screen, { backgroundColor: theme.ground }]}>
+      <ScrollView>
+        <Banner
+          title={progress === null || progress === 'missing' ? 'Progress' : progress.exercise.name}
+          titleSize={36}
+          above={
+            <View style={styles.back}>
+              <IconButton label="Back to progress" onPress={leave}>
+                <BackIcon size={28} color={theme.highlight} />
+              </IconButton>
+            </View>
+          }
+        />
+        <View style={styles.content}>
         {progress === 'missing' ? (
-          <Text style={[styles.note, { color: theme.muted }]}>This exercise is no longer here.</Text>
+          <Text style={[styles.note, { color: theme.ink }]}>This exercise is no longer here.</Text>
         ) : null}
         {progress === null || progress === 'missing' ? null : (
           <>
-            <Text accessibilityRole="header" style={[styles.title, { color: theme.ink }]}>
-              {progress.exercise.name}
-            </Text>
             {first === undefined || last === undefined ? (
               <Text style={[styles.note, { color: theme.muted }]}>No finished session has this exercise yet.</Text>
             ) : (
@@ -84,7 +88,7 @@ export function ExerciseProgressScreen(props: { exerciseId: ExerciseId }) {
                 <Text style={[styles.note, { color: theme.muted }]}>
                   {progress.metric === 'mostReps' ? 'Most reps in a set, per session' : 'Heaviest set per session, in kg'}
                 </Text>
-                <View style={[styles.chart, { backgroundColor: theme.surface }]}>
+                <Box style={styles.chart} innerStyle={styles.chartInner}>
                   <LineChart
                     values={progress.points.map((p) => p.value)}
                     formatValue={String}
@@ -92,16 +96,16 @@ export function ExerciseProgressScreen(props: { exerciseId: ExerciseId }) {
                     endLabel={formatDate(last.at)}
                     description={chartDescription(progress.metric, progress.points)}
                   />
-                </View>
+                </Box>
               </>
             )}
             {progress.sessions.length === 0 ? null : (
-              <Text accessibilityRole="header" style={[styles.heading, { color: theme.ink }]}>
-                Past sessions
-              </Text>
+              <View style={styles.heading}>
+                <SectionHeading>Past sessions</SectionHeading>
+              </View>
             )}
             {progress.sessions.map((session) => (
-              <View key={session.sessionId} style={[styles.session, { backgroundColor: theme.surface }]}>
+              <Box key={session.sessionId} style={styles.session} innerStyle={styles.sessionInner}>
                 <Text style={[styles.sessionDate, { color: theme.ink }]}>{formatDate(session.finishedAt)}</Text>
                 <Text style={[styles.note, { color: theme.muted }]}>
                   {session.dayName} · {session.programName}
@@ -113,25 +117,28 @@ export function ExerciseProgressScreen(props: { exerciseId: ExerciseId }) {
                     </Text>
                   ))}
                 </View>
-              </View>
+              </Box>
             ))}
           </>
         )}
+        </View>
       </ScrollView>
-    </SafeAreaView>
+      <StatusBarCover color={theme.accent} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { width: '100%', maxWidth: 480, alignSelf: 'center', padding: 20, paddingTop: 8, paddingBottom: 32 },
-  back: { marginLeft: -12, marginBottom: 8 },
-  title: { fontFamily: fonts.numBold, fontSize: 48, lineHeight: 50, marginBottom: 6 },
-  note: { fontFamily: fonts.body, fontSize: 16 },
-  chart: { borderRadius: 14, padding: 14, marginTop: 14 },
-  heading: { fontFamily: fonts.bodySemiBold, fontSize: 18, marginTop: 28, marginBottom: 10 },
-  session: { borderRadius: 14, marginBottom: 12, paddingHorizontal: 16, paddingVertical: 14 },
-  sessionDate: { fontFamily: fonts.bodySemiBold, fontSize: 18, marginBottom: 2 },
+  content: { width: '100%', maxWidth: 480, alignSelf: 'center', padding: 12, paddingTop: 16, paddingBottom: 32 },
+  back: { marginLeft: -12, marginTop: -8 },
+  note: { fontFamily: fonts.body, fontSize: 16, lineHeight: 22 },
+  chart: { marginTop: 12 },
+  chartInner: { padding: 12 },
+  heading: { marginTop: 20 },
+  session: { marginBottom: 14 },
+  sessionInner: { paddingHorizontal: 14, paddingVertical: 12 },
+  sessionDate: { fontFamily: fonts.display, fontSize: 16, textTransform: 'uppercase', marginBottom: 2 },
   sets: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 2, marginTop: 8 },
-  set: { fontFamily: fonts.numSemiBold, fontSize: 22 },
+  set: { fontFamily: fonts.numBold, fontSize: 24 },
 });

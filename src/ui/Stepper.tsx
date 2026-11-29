@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { fonts, useTheme } from '@/ui/theme';
+import { borderWidth, fonts, useTheme } from '@/ui/theme';
 
 /** How much one tap on a weight stepper adds or takes away. */
 export const WEIGHT_STEP_KG = 2.5;
@@ -43,7 +43,11 @@ function StepButton(props: { label: string; sign: string; disabled: boolean; onP
       onPress={props.onPress}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: theme.ground, opacity: props.disabled ? 0.4 : pressed ? 0.7 : 1 },
+        {
+          backgroundColor: pressed ? theme.accent : theme.ground,
+          borderColor: theme.border,
+          opacity: props.disabled ? 0.4 : 1,
+        },
       ]}>
       <Text style={[styles.sign, { color: theme.ink }]}>{props.sign}</Text>
     </Pressable>
@@ -52,11 +56,11 @@ function StepButton(props: { label: string; sign: string; disabled: boolean; onP
 
 const styles = StyleSheet.create({
   stepper: { marginBottom: 14 },
-  label: { fontFamily: fonts.body, fontSize: 15, marginBottom: 6 },
+  label: { fontFamily: fonts.bodySemiBold, fontSize: 13, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 6 },
   controls: { flexDirection: 'row', alignItems: 'center' },
-  button: { width: 64, height: 64, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  button: { width: 64, height: 64, borderWidth, alignItems: 'center', justifyContent: 'center' },
   sign: { fontFamily: fonts.bodyMedium, fontSize: 30, lineHeight: 34 },
   value: { flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center' },
-  number: { fontFamily: fonts.numSemiBold, fontSize: 44, lineHeight: 46 },
+  number: { fontFamily: fonts.numBold, fontSize: 48, lineHeight: 50 },
   unit: { fontFamily: fonts.bodyMedium, fontSize: 18, marginLeft: 4 },
 });

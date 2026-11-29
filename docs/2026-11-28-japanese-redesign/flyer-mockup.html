@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flyer Direction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;800&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+:root { --fg: var(--foreground, #1B1A18); --mu: var(--muted-foreground, #5E5A53); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { color: var(--fg); font-family: Barlow, system-ui, sans-serif; padding: 8px 0 24px; }
+.intro h1 { font: 400 30px/1.05 'Dela Gothic One'; }
+.intro p { color: var(--mu); margin-top: 8px; max-width: 70ch; line-height: 1.45; }
+.screen-title { font: 800 22px 'Barlow Condensed'; margin: 28px 0 12px; letter-spacing: .02em; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; justify-items: center; }
+.pair figure { width: 100%; max-width: 350px; }
+.pair figcaption { color: var(--mu); font-size: 14px; margin-top: 12px; text-align: center; }
+.notes { margin-top: 28px; color: var(--mu); line-height: 1.5; font-size: 15px; }
+.notes li { margin-left: 18px; margin-bottom: 4px; }
+.notes b { color: var(--fg); }
+
+/* ---------- Theme tokens (what goes into src/ui/theme.ts) ---------- */
+.phone {
+  --ground: #FFF7D6; --surface: #FFFFFF; --ink: #111111; --muted: #4A4A4A; --line: #111111; --dash: #9A9384;
+  --red: #E60012; --onRed: #FFFFFF; --yellow: #FFE100; --onYellow: #111111; --blue: #0057B8;
+  --dots: rgba(230,0,18,.16); --shadow: #111111; --bar: #111111; --onBar: #FFE100;
+}
+.phone.dark {
+  --ground: #121212; --surface: #1E1E1E; --ink: #FFF6E0; --muted: #C8C1B0; --line: #FFE100; --dash: #5A5546;
+  --red: #FF2D3B; --onRed: #FFFFFF; --yellow: #FFE100; --onYellow: #111111; --blue: #5FB0FF;
+  --dots: rgba(255,225,0,.10); --shadow: #000000; --bar: #000000; --onBar: #FFE100;
+}
+
+.phone { width: 100%; max-width: 350px; height: 720px; border-radius: 34px; overflow: hidden; display: flex; flex-direction: column;
+  background: var(--ground); color: var(--ink); box-shadow: 0 0 0 8px #0b0b0b, 0 16px 36px rgba(0,0,0,.25); }
+.scroll { flex: 1; overflow-y: auto; scrollbar-width: none; }
+.scroll::-webkit-scrollbar { display: none; }
+.display { font-family: 'Dela Gothic One'; font-weight: 400; }
+
+/* Hero banner */
+.hero { background: var(--red); color: var(--onRed); padding: 14px 16px 16px; position: relative; overflow: hidden;
+  background-image: radial-gradient(rgba(255,255,255,.22) 1.4px, transparent 1.6px); background-size: 8px 8px; }
+.hero .meta { display: flex; gap: 8px; font: 700 12px Barlow; letter-spacing: .08em; text-transform: uppercase; }
+.hero .meta b { background: var(--yellow); color: var(--onYellow); padding: 1px 7px; }
+.hero h1 { font-size: 60px; line-height: 1; margin-top: 10px; color: var(--yellow); -webkit-text-stroke: 3px #111; paint-order: stroke fill; text-shadow: 5px 5px 0 #111; }
+.hero .sub { font: 600 15px Barlow; margin-top: 6px; }
+.hero .change { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; background: #111; color: var(--yellow); font: 700 13px Barlow; padding: 6px 10px; min-height: 32px; letter-spacing: .04em; }
+.burst { position: absolute; right: 10px; bottom: 8px; width: 96px; height: 96px; display: grid; place-items: center; text-align: center;
+  background: var(--yellow); color: var(--red); transform: rotate(10deg);
+  clip-path: polygon(50% 0,61% 13%,77% 6%,79% 23%,96% 24%,89% 40%,100% 52%,87% 62%,93% 79%,76% 80%,70% 96%,55% 87%,42% 100%,34% 85%,17% 92%,16% 75%,0 69%,11% 55%,2% 39%,18% 33%,17% 15%,35% 15%); }
+.burst small { display: block; font: 800 12px 'Barlow Condensed'; letter-spacing: .06em; color: #111; }
+.burst strong { display: block; font-size: 30px; line-height: .95; }
+.ticker { background: var(--bar); color: var(--onBar); font: 700 13px Barlow; padding: 7px 12px; display: flex; gap: 14px; white-space: nowrap; overflow: hidden; letter-spacing: .04em; text-transform: uppercase; }
+
+/* Progress box */
+.progress { margin: 12px; border: 3px solid var(--line); background: var(--surface); padding: 8px 10px; }
+.progress .top { display: flex; justify-content: space-between; align-items: baseline; }
+.progress .top span { font-size: 14px; }
+.progress .top b { font: 800 24px 'Barlow Condensed'; }
+.progress .top b em { font-style: normal; color: var(--red); }
+.track { height: 14px; border: 2px solid var(--line); margin-top: 6px; background: repeating-linear-gradient(-45deg, transparent 0 5px, var(--dots) 5px 10px); }
+.fill { height: 100%; width: 27%; background: var(--red); }
+
+/* Exercise block */
+.ex { margin: 0 12px 16px; border: 3px solid var(--line); background: var(--surface); box-shadow: 5px 5px 0 var(--shadow); }
+.ex-head { display: flex; align-items: center; gap: 8px; padding: 7px 8px; background: var(--yellow); color: var(--onYellow); border-bottom: 3px solid var(--line); }
+.ex-head .no { background: var(--red); color: #fff; font: 800 18px 'Barlow Condensed'; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; flex: none; }
+.ex-head h3 { font-size: 17px; letter-spacing: .01em; }
+.ex-head small { margin-left: auto; font: 700 12px Barlow; text-transform: uppercase; letter-spacing: .06em; }
+.row { display: flex; align-items: center; min-height: 66px; padding: 0 6px 0 10px; border-top: 2px dashed var(--dash); }
+.row:first-of-type { border-top: 0; }
+.row.best { background: repeating-linear-gradient(-45deg, transparent 0 8px, var(--dots) 8px 16px); }
+.set { font: 800 14px 'Barlow Condensed'; width: 28px; color: var(--muted); }
+.nums { flex: 1; display: flex; align-items: baseline; gap: 4px; }
+.big { font: 800 36px 'Barlow Condensed'; line-height: 1; }
+.unit { font: 600 14px Barlow; color: var(--muted); }
+.x { font: 600 20px Barlow; color: var(--muted); margin: 0 4px; }
+.ribbon { align-self: center; margin-left: 6px; background: var(--red); color: #fff; font-size: 12px; padding: 4px 12px 4px 8px; letter-spacing: .03em;
+  clip-path: polygon(0 0, 100% 0, 90% 50%, 100% 100%, 0 100%); }
+.check { width: 56px; height: 56px; flex: none; display: grid; place-items: center; border: 3px solid var(--line); background: var(--surface); border-radius: 50%; }
+.check.done { background: var(--red); border-color: var(--red); box-shadow: 3px 3px 0 var(--shadow); }
+.check svg { width: 28px; height: 28px; }
+.add { display: flex; align-items: center; font: 700 15px Barlow; padding: 0 12px; color: var(--blue); border-top: 3px solid var(--line); min-height: 48px; text-transform: uppercase; letter-spacing: .04em; }
+
+/* Footer + tabs */
+.footer { padding: 10px 12px 12px; border-top: 3px solid var(--line); }
+.cta { height: 58px; background: var(--red); color: #fff; border: 3px solid #111; box-shadow: 0 5px 0 #111; display: grid; place-items: center; font-size: 20px; letter-spacing: .02em; }
+.tabs { display: flex; height: 58px; flex: none; background: var(--bar); color: #fff; }
+.tabs div { flex: 1; display: grid; place-items: center; font-size: 12px; letter-spacing: .02em; }
+.tabs .on { background: var(--red); }
+
+/* Finish summary */
+.win-hero { background: var(--yellow); color: #111; padding: 18px 16px 22px; text-align: center; position: relative; overflow: hidden;
+  background-image: repeating-conic-gradient(from 0deg at 50% 60%, rgba(230,0,18,.18) 0 8deg, transparent 8deg 16deg); }
+.win-hero .kicker { display: inline-block; background: #111; color: var(--yellow); font: 700 12px Barlow; letter-spacing: .12em; padding: 3px 10px; text-transform: uppercase; }
+.win-hero h1 { font-size: 50px; line-height: 1; margin-top: 10px; color: #fff; -webkit-text-stroke: 3px #111; paint-order: stroke fill; text-shadow: 5px 5px 0 var(--red); }
+.win-hero h1 span { display: block; color: var(--red); text-shadow: 5px 5px 0 #111; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; margin: 14px 12px 0; border: 3px solid var(--line); background: var(--surface); }
+.stats div { padding: 10px 12px; }
+.stats div + div { border-left: 3px solid var(--line); }
+.stats b { display: block; font: 800 40px/1 'Barlow Condensed'; }
+.stats span { font: 600 14px Barlow; color: var(--muted); }
+.section { margin: 18px 12px 8px; display: flex; align-items: center; gap: 8px; }
+.section h2 { font-size: 18px; }
+.section i { flex: 1; height: 8px; background: repeating-linear-gradient(-45deg, var(--red) 0 4px, transparent 4px 8px); }
+.wins { margin: 0 12px; border: 3px solid var(--line); background: var(--surface); box-shadow: 5px 5px 0 var(--shadow); }
+.wins .w { display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding: 0 10px 0 12px; }
+.wins .w + .w { border-top: 2px dashed var(--dash); }
+.wins .w p { font: 700 16px Barlow; }
+.wins .w p small { display: block; font: 800 22px 'Barlow Condensed'; }
+.stamp { width: 70px; height: 70px; display: grid; place-items: center; text-align: center; background: var(--red); color: #fff; font-size: 12px; line-height: 1.05; transform: rotate(-8deg);
+  clip-path: polygon(50% 0,61% 13%,77% 6%,79% 23%,96% 24%,89% 40%,100% 52%,87% 62%,93% 79%,76% 80%,70% 96%,55% 87%,42% 100%,34% 85%,17% 92%,16% 75%,0 69%,11% 55%,2% 39%,18% 33%,17% 15%,35% 15%); }
+.stamp b { display: block; font-size: 15px; }
+.foot-note { margin: 14px 12px; font: 400 14px Barlow; color: var(--muted); line-height: 1.4; }
+</style>
+</head>
+<body>
+<header class="intro">
+  <h1>FLYER DIRECTION</h1>
+  <p>English only. Dela Gothic One for titles, badges and buttons. Set numbers stay in Barlow Condensed so they read fast mid-set. Rows are 66 px tall and check buttons are 56 px. Scroll inside each phone.</p>
+</header>
+
+<template id="today">
+  <div class="scroll">
+    <div class="hero">
+      <div class="meta"><span>Sat 28 Nov</span><b>Day 1 of 3</b></div>
+      <h1 class="display">PUSH</h1>
+      <div class="sub">Push Pull Legs</div>
+      <div class="change">CHANGE DAY ▾</div>
+      <div class="burst display"><div><small>BEST</small><strong>+2.5</strong><small>KG</small></div></div>
+    </div>
+    <div class="ticker display"><span>★ 3 exercises</span><span>★ 11 sets to go</span><span>★ Keep going!</span></div>
+    <div class="progress">
+      <div class="top"><span class="display">SETS DONE</span><b><em>4</em> / 15</b></div>
+      <div class="track"><div class="fill"></div></div>
+    </div>
+    <div class="ex">
+      <div class="ex-head"><span class="no">1</span><h3 class="display">BENCH PRESS</h3><small>3 sets</small></div>
+      <div class="row best"><span class="set">1</span><div class="nums"><span class="big">75</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span><span class="ribbon display">NEW BEST!</span></div><div class="check done">CHECK</div></div>
+      <div class="row"><span class="set">2</span><div class="nums"><span class="big">75</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span><span class="ribbon display">+2.5 KG</span></div><div class="check done">CHECK</div></div>
+      <div class="row"><span class="set">3</span><div class="nums"><span class="big">72.5</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span></div><div class="check"></div></div>
+      <div class="add">+ Add set</div>
+    </div>
+    <div class="ex">
+      <div class="ex-head"><span class="no">2</span><h3 class="display">OVERHEAD PRESS</h3><small>3 sets</small></div>
+      <div class="row"><span class="set">1</span><div class="nums"><span class="big">35</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span></div><div class="check done">CHECK</div></div>
+      <div class="row"><span class="set">2</span><div class="nums"><span class="big">35</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span></div><div class="check done">CHECK</div></div>
+      <div class="row"><span class="set">3</span><div class="nums"><span class="big">35</span><span class="unit">kg</span><span class="x">×</span><span class="big">8</span></div><div class="check"></div></div>
+      <div class="add">+ Add set</div>
+    </div>
+  </div>
+  <div class="footer"><div class="cta display">FINISH WORKOUT</div></div>
+  <nav class="tabs display"><div class="on">TODAY</div><div>PROGRAMS</div><div>PROGRESS</div></nav>
+</template>
+
+<template id="summary">
+  <div class="scroll">
+    <div class="win-hero">
+      <span class="kicker">Workout complete</span>
+      <h1 class="display">PUSH<span>DONE!</span></h1>
+    </div>
+    <div class="stats"><div><b>15</b><span>sets</span></div><div><b>6,840</b><span>kg moved</span></div></div>
+    <div class="section"><h2 class="display">BEAT LAST TIME</h2><i></i></div>
+    <div class="wins">
+      <div class="w"><p>Bench press<small>75 kg × 8</small></p><div class="stamp display"><div>NEW<b>+2.5</b>KG</div></div></div>
+      <div class="w"><p>Dips<small>BW × 12</small></p><div class="stamp display"><div>NEW<b>+2</b>REPS</div></div></div>
+    </div>
+    <p class="foot-note">Your numbers are saved on this phone. Next time you open Push, it starts from today's weights.</p>
+  </div>
+  <div class="footer"><div class="cta display">START PULL</div></div>
+  <nav class="tabs display"><div class="on">TODAY</div><div>PROGRAMS</div><div>PROGRESS</div></nav>
+</template>
+
+<h2 class="screen-title">Today, mid-workout</h2>
+<div class="pair">
+  <figure><div class="phone" data-t="today"></div><figcaption>Light</figcaption></figure>
+  <figure><div class="phone dark" data-t="today"></div><figcaption>Dark</figcaption></figure>
+</div>
+
+<h2 class="screen-title">Finish screen, the loud moment</h2>
+<div class="pair">
+  <figure><div class="phone" data-t="summary"></div><figcaption>Light</figcaption></figure>
+  <figure><div class="phone dark" data-t="summary"></div><figcaption>Dark</figcaption></figure>
+</div>
+
+<ul class="notes">
+  <li><b>Headings only in Dela Gothic One.</b> Body text and numbers keep the current fonts.</li>
+  <li><b>Loud stays in its place.</b> The starburst and "NEW BEST!" ribbon only show when a set beats last time.</li>
+  <li><b>Dark mode</b> swaps the cream page for near-black and the black borders for yellow.</li>
+</ul>
+
+<script>
+  const tick = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  document.querySelectorAll('[data-t]').forEach(p => {
+    p.appendChild(document.getElementById(p.dataset.t).content.cloneNode(true));
+    p.querySelectorAll('.check.done').forEach(c => c.innerHTML = tick);
+  });
+</script>
+</body>
+</html>

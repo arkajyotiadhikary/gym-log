@@ -1,25 +1,19 @@
-import { Tabs } from 'expo-router/js-tabs';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import TopTabs from 'expo-router/js-top-tabs';
 
-import { fonts, useTheme } from '@/ui/theme';
+import { FlyerTabBar } from '@/ui/FlyerTabBar';
+import { useTheme } from '@/ui/theme';
 
+/** Today, Programs and Progress. Tap a tab, or swipe left and right to move between them. */
 export default function TabsLayout() {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: theme.ink,
-        tabBarInactiveTintColor: theme.muted,
-        tabBarStyle: { backgroundColor: theme.ground, borderTopColor: theme.line, height: 64 + insets.bottom },
-        tabBarIconStyle: { display: 'none' },
-        tabBarLabelStyle: { fontFamily: fonts.bodySemiBold, fontSize: 15 },
-        sceneStyle: { backgroundColor: theme.ground },
-      }}>
-      <Tabs.Screen name="index" options={{ title: 'Today' }} />
-      <Tabs.Screen name="programs" options={{ title: 'Programs' }} />
-      <Tabs.Screen name="progress" options={{ title: 'Progress' }} />
-    </Tabs>
+    <TopTabs
+      tabBarPosition="bottom"
+      tabBar={(props) => <FlyerTabBar {...props} />}
+      screenOptions={{ sceneStyle: { backgroundColor: theme.ground } }}>
+      <TopTabs.Screen name="index" options={{ title: 'Today' }} />
+      <TopTabs.Screen name="programs" options={{ title: 'Programs' }} />
+      <TopTabs.Screen name="progress" options={{ title: 'Progress' }} />
+    </TopTabs>
   );
 }

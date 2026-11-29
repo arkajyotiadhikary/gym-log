@@ -1,4 +1,4 @@
-import { delta, formatDelta, formatWeight } from '../delta';
+import { biggestDelta, delta, deltaParts, formatDelta, formatWeight } from '../delta';
 import { s } from './fixtures';
 
 describe('delta', () => {
@@ -28,5 +28,29 @@ describe('formatting', () => {
     expect(formatDelta({ kind: 'kg', amount: 2.5 })).toBe('+2.5 kg');
     expect(formatDelta({ kind: 'reps', amount: 1 })).toBe('+1 rep');
     expect(formatDelta({ kind: 'reps', amount: 2 })).toBe('+2 reps');
+  });
+});
+
+describe('biggestDelta', () => {
+  it('is null when nothing went up', () => {
+    expect(biggestDelta([])).toBeNull();
+    expect(biggestDelta([null, null])).toBeNull();
+  });
+
+  it('prefers any kg delta over a reps delta', () => {
+    expect(biggestDelta([{ kind: 'reps', amount: 4 }, { kind: 'kg', amount: 2.5 }])).toEqual({ kind: 'kg', amount: 2.5 });
+  });
+
+  it('picks the largest amount of the same kind', () => {
+    expect(biggestDelta([{ kind: 'kg', amount: 2.5 }, null, { kind: 'kg', amount: 5 }])).toEqual({ kind: 'kg', amount: 5 });
+    expect(biggestDelta([{ kind: 'reps', amount: 1 }, { kind: 'reps', amount: 3 }])).toEqual({ kind: 'reps', amount: 3 });
+  });
+});
+
+describe('deltaParts', () => {
+  it('splits the tag into the number and the unit, for a starburst', () => {
+    expect(deltaParts({ kind: 'kg', amount: 2.5 })).toEqual({ amount: '+2.5', unit: 'kg' });
+    expect(deltaParts({ kind: 'reps', amount: 1 })).toEqual({ amount: '+1', unit: 'rep' });
+    expect(deltaParts({ kind: 'reps', amount: 2 })).toEqual({ amount: '+2', unit: 'reps' });
   });
 });
