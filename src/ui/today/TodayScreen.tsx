@@ -9,6 +9,7 @@ import { ChevronDownIcon } from '@/ui/icons';
 import { MessageScreen } from '@/ui/MessageScreen';
 import { PrimaryButton } from '@/ui/PrimaryButton';
 import { borderWidth, fonts, minTouch, useTheme } from '@/ui/theme';
+import { ExerciseInfoSheet } from '@/ui/cat/ExerciseInfoSheet';
 
 import { DayPickerSheet } from './DayPickerSheet';
 import { ExerciseCard } from './ExerciseCard';
@@ -21,6 +22,7 @@ export function TodayScreen() {
   const { state, actions } = useToday();
   const [editing, setEditing] = useState<{ exercise: TodayExercise; row: TodayRow; setNumber: number } | null>(null);
   const [pickingDay, setPickingDay] = useState(false);
+  const [showingInfo, setShowingInfo] = useState<string | null>(null);
 
   if (state.kind === 'loading') return <View style={[styles.screen, { backgroundColor: theme.ground }]} />;
   if (state.kind === 'noActiveProgram') {
@@ -60,6 +62,7 @@ export function TodayScreen() {
               onToggle={(row) => actions.toggle(exercise, row)}
               onEdit={(row, setNumber) => setEditing({ exercise, row, setNumber })}
               onAddSet={() => actions.addSet(exercise)}
+              onShowInfo={() => setShowingInfo(exercise.name)}
             />
           ))
         )}
@@ -80,6 +83,7 @@ export function TodayScreen() {
           }}
         />
       )}
+      {showingInfo === null ? null : <ExerciseInfoSheet name={showingInfo} onClose={() => setShowingInfo(null)} />}
       {pickingDay ? (
         <DayPickerSheet
           title={view.programName}

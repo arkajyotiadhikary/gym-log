@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cat Coach Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  /* Colour tokens copied from src/ui/theme.ts */
+  :root {
+    --ground: #FFF7D6; --surface: #FFFFFF; --ink: #111111; --muted: #4A4A4A;
+    --border: #111111; --shadow: #111111; --red: #E60012; --yellow: #FFE100;
+    --pattern: rgba(230,0,18,0.16);
+    /* Cat art. The cat is drawn like a sticker, so its own ink stays black in both modes. */
+    --fur: #FFFFFF; --fur-far: #D6CDB6; --cat-ink: #111111; --sticker: transparent;
+    --main: #E60012; --main-dot: #9E000C; --helper: #FFA3AA; --mline: rgba(17,17,17,.22);
+    --burst: #FFE100;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #121212; --surface: #1E1E1E; --ink: #FFF6E0; --muted: #C8C1B0;
+      --border: #FFE100; --shadow: #000000; --red: #FF2D3B; --pattern: rgba(255,225,0,0.10);
+      --sticker: #FFE100; --main: #FF2D3B; --main-dot: #B3000D; --helper: #FF9AA2; --burst: #3A3500;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground: #121212; --surface: #1E1E1E; --ink: #FFF6E0; --muted: #C8C1B0;
+    --border: #FFE100; --shadow: #000000; --red: #FF2D3B; --pattern: rgba(255,225,0,0.10);
+    --sticker: #FFE100; --main: #FF2D3B; --main-dot: #B3000D; --helper: #FF9AA2; --burst: #3A3500;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--ground); color: var(--ink);
+    font-family: Barlow, system-ui, sans-serif;
+    background-image: radial-gradient(var(--pattern) 1.4px, transparent 1.6px);
+    background-size: 10px 10px;
+  }
+  main { max-width: 460px; margin: 0 auto; padding: 20px 16px 40px; }
+  .kicker { font-family: 'Dela Gothic One', sans-serif; font-size: 13px; letter-spacing: .08em; margin: 0 0 12px; }
+
+  .card { background: var(--surface); border: 3px solid var(--border); box-shadow: 5px 5px 0 var(--shadow); }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--yellow); color: #111; border-bottom: 3px solid var(--border); padding: 10px 14px;
+  }
+  .card-head h1 { font-family: 'Dela Gothic One', sans-serif; font-size: 26px; margin: 0; line-height: 1; }
+  .hanko {
+    width: 46px; height: 46px; flex: none; border: 3px solid var(--red); border-radius: 50%;
+    color: var(--red); display: grid; place-items: center; font-family: 'Dela Gothic One', sans-serif;
+    font-size: 24px; transform: rotate(-8deg); background: rgba(255,255,255,.6);
+  }
+  .stage { position: relative; }
+  .stage svg { display: block; width: 100%; height: auto; }
+  .tate {
+    position: absolute; top: 14px; left: 10px; writing-mode: vertical-rl;
+    font-family: 'Dela Gothic One', sans-serif; font-size: 22px; color: var(--red); letter-spacing: .05em;
+    pointer-events: none;
+  }
+  .muscles { border-top: 3px dashed var(--border); padding: 12px 14px 14px; display: grid; gap: 8px; }
+  .row { display: flex; gap: 10px; align-items: baseline; }
+  .tag {
+    font-family: 'Dela Gothic One', sans-serif; font-size: 11px; padding: 3px 7px; flex: none;
+    border: 2px solid var(--border); color: #111;
+  }
+  .tag.main { background: var(--main); color: #fff; }
+  .tag.helper { background: var(--helper); }
+  .row span:last-child { font-weight: 600; font-size: 16px; }
+
+  .controls { margin-top: 22px; display: grid; gap: 14px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 8px; }
+  button {
+    font: inherit; font-family: 'Dela Gothic One', sans-serif; font-size: 13px; min-height: 44px;
+    padding: 8px 12px; background: var(--surface); color: var(--ink);
+    border: 3px solid var(--border); box-shadow: 3px 3px 0 var(--shadow); cursor: pointer;
+  }
+  button[aria-pressed="true"] { background: var(--red); color: #fff; }
+  .notes { margin-top: 26px; font-size: 15px; line-height: 1.5; color: var(--muted); }
+  .notes b { color: var(--ink); }
+
+  /* Muscles: hidden when not worked, theme colours when worked */
+  .m { fill: none; stroke: none; }
+  .m.helper { fill: var(--helper); stroke: var(--cat-ink); stroke-width: 1.6; stroke-linejoin: round; }
+  .m.main { fill: url(#dots); stroke: var(--cat-ink); stroke-width: 2; stroke-linejoin: round; }
+  .pass-sticker { fill: var(--sticker); stroke: var(--sticker); stroke-width: 17; stroke-linejoin: round; }
+  .pass-ink { fill: var(--cat-ink); stroke: var(--cat-ink); stroke-width: 8; stroke-linejoin: round; }
+  .pass-fur { fill: var(--fur); stroke: none; }
+  .pass-far { fill: url(#tone); stroke: none; }
+  .detail { fill: none; stroke: var(--cat-ink); stroke-width: 1.8; stroke-linecap: round; }
+  /* A few clean ink lines that say "muscle" even when nothing is lit up */
+  .def { fill: none; stroke: var(--cat-ink); stroke-width: 2; stroke-linecap: round; opacity: .8; }
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">GYM LOG · CAT COACH · PROTOTYPE</p>
+
+  <div class="card">
+    <div class="card-head">
+      <h1 id="title">SQUAT</h1>
+      <div class="hanko" id="hanko">脚</div>
+    </div>
+    <div class="stage">
+      <div class="tate" id="tate">スクワット</div>
+      <svg id="svg" viewBox="0 -24 400 444" role="img" aria-label="A muscular cat showing the exercise">
+        <defs>
+          <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse">
+            <rect width="6" height="6" style="fill: var(--main)"/>
+            <circle cx="3" cy="3" r="1.1" style="fill: var(--main-dot)"/>
+          </pattern>
+          <!-- screentone for the far limbs: flat shade plus ink dots, like a printed flyer -->
+          <pattern id="tone" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+            <rect width="5" height="5" style="fill: var(--fur-far)"/>
+            <circle cx="2.5" cy="2.5" r="1.05" style="fill: var(--cat-ink)" opacity=".5"/>
+          </pattern>
+          <clipPath id="headClip"><ellipse cx="4" cy="-38" rx="37" ry="32"/></clipPath>
+
+          <!-- Body parts. Each one is drawn in its own little frame and turned at its joint by code. -->
+          <g id="torsoShapes">
+            <g data-seg="torso">
+              <path d="M -22 6 C -30 -10 -28 -28 -30 -46 C -37 -62 -39 -84 -29 -96 C -18 -109 12 -111 28 -101 C 47 -91 49 -66 37 -52 C 28 -44 28 -26 24 -6 C 22 9 0 12 -22 6 Z"/>
+            </g>
+          </g>
+          <g id="thighPart">
+            <circle cx="-10" cy="-2" r="27"/>
+            <path d="M -30 -6 C -35 16 -27 40 -21 52 Q 0 62 21 52 C 29 36 36 14 29 -8 Q 0 -20 -30 -6 Z"/>
+          </g>
+          <path id="shinPart" d="M -21 -3 C -31 10 -23 30 -15 46 L 15 46 C 18 30 21 12 20 -3 Q 0 -12 -21 -3 Z"/>
+          <path id="footPart" d="M -17 -7 C -22 8 -17 14 -6 14 L 36 14 C 50 14 50 -2 38 -6 C 24 -11 6 -12 -17 -7 Z"/>
+          <g id="legShapes">
+            <g data-seg="thigh"><use href="#thighPart"/></g>
+            <g data-seg="shin"><use href="#shinPart"/></g>
+            <g data-seg="foot"><use href="#footPart"/></g>
+          </g>
+          <!-- The far leg uses the same parts, but stands a little further back, so it has its own joints -->
+          <g id="farLegShapes">
+            <g data-seg="farThigh"><use href="#thighPart"/></g>
+            <g data-seg="farShin"><use href="#shinPart"/></g>
+            <g data-seg="farFoot"><use href="#footPart"/></g>
+          </g>
+          <g id="armShapes">
+            <g data-seg="upper">
+              <path d="M -19 -8 C -24 14 -17 38 -12 54 L 12 54 C 18 38 24 14 19 -8 Q 0 -25 -19 -8 Z"/>
+              <!-- the biceps: code makes it swell when the elbow bends -->
+              <g data-flex><ellipse cx="12" cy="31" rx="8" ry="15"/></g>
+            </g>
+            <g data-seg="fore">
+              <path d="M -13 -3 C -18 14 -13 33 -9 46 L 9 46 C 13 33 18 14 13 -3 Q 0 -10 -13 -3 Z"/>
+            </g>
+            <g data-seg="paw">
+              <circle cx="0" cy="0" r="13"/>
+            </g>
+          </g>
+          <g id="headShapes">
+            <g data-seg="head">
+              <path data-ear="b" d="M -22 -52 Q -28 -84 -21 -82 Q -11 -76 -4 -64 Z"/>
+              <path data-ear="f" d="M 0 -62 Q 8 -92 15 -89 Q 23 -81 29 -61 Z"/>
+              <ellipse cx="4" cy="-38" rx="37" ry="32"/>
+              <ellipse cx="30" cy="-23" rx="10" ry="8"/>
+            </g>
+          </g>
+          <!-- Gym gear. Plates and dumbbell heads are seen a little from the front, so they look like ovals. -->
+          <g id="plateArt">
+            <ellipse cx="-5" cy="0" rx="13" ry="35" style="fill: var(--cat-ink)"/>
+            <ellipse rx="13" ry="35" fill="#2B2B2B" style="stroke: var(--cat-ink)" stroke-width="2.5"/>
+            <ellipse rx="8.5" ry="25" fill="none" style="stroke: var(--yellow)" stroke-width="2"/>
+            <ellipse rx="2.6" ry="5" fill="#9A9A9A"/>
+          </g>
+          <g id="dbHeadArt">
+            <ellipse cx="-6" cy="0" rx="10" ry="22" style="fill: var(--cat-ink)"/>
+            <ellipse rx="10" ry="22" fill="#2B2B2B" style="stroke: var(--cat-ink)" stroke-width="2.5"/>
+            <ellipse rx="5.6" ry="14" fill="none" style="stroke: var(--yellow)" stroke-width="2"/>
+            <ellipse rx="1.8" ry="3.4" fill="#9A9A9A"/>
+          </g>
+          <g id="dbHandleArt">
+            <line x1="-21" y1="-5.5" x2="21" y2="5.5" style="stroke: var(--cat-ink)" stroke-width="9" stroke-linecap="round"/>
+            <line x1="-21" y1="-5.5" x2="21" y2="5.5" stroke="#9A9A9A" stroke-width="3.5" stroke-linecap="round"/>
+          </g>
+          <g id="dbBackArt"><use href="#dbHandleArt"/><use href="#dbHeadArt" x="-21" y="-5.5"/></g>
+          <g id="dbFrontArt"><use href="#dbHeadArt" x="22" y="5.8"/></g>
+        </defs>
+
+        <!-- Background: flyer burst -->
+        <g id="burst" opacity="0.35"></g>
+        <ellipse id="shadow" cx="205" cy="377" rx="80" ry="7" style="fill: var(--ink)" opacity=".15"/>
+        <line x1="20" y1="377" x2="380" y2="377" style="stroke: var(--ink)" stroke-width="3"/>
+
+        <!-- Barbell: far half sits behind the cat -->
+        <g id="bbBack" class="gear-barbell">
+          <line id="barBackInk" style="stroke: var(--cat-ink)" stroke-width="8" stroke-linecap="round"/>
+          <line id="barBack" stroke="#9A9A9A" stroke-width="3" stroke-linecap="round"/>
+          <use href="#plateArt" id="plateFar"/>
+        </g>
+
+        <!-- Far arm and far leg: shaded, and set back along the same slant as the bar -->
+        <g id="farArm">
+          <use href="#armShapes" class="pass-sticker"/>
+          <use href="#armShapes" class="pass-ink"/>
+          <use href="#armShapes" class="pass-far"/>
+          <g id="dbFar" class="gear-dumbbell"><use href="#dbBackArt"/><use href="#dbFrontArt"/></g>
+        </g>
+        <g id="farLeg">
+          <use href="#farLegShapes" class="pass-sticker"/>
+          <use href="#farLegShapes" class="pass-ink"/>
+          <use href="#farLegShapes" class="pass-far"/>
+        </g>
+
+        <!-- Tail -->
+        <path id="tailSticker" fill="none" style="stroke: var(--sticker)" stroke-width="30" stroke-linecap="round"/>
+        <path id="tailInk" fill="none" style="stroke: var(--cat-ink)" stroke-width="22" stroke-linecap="round"/>
+        <path id="tailFur" fill="none" style="stroke: var(--fur)" stroke-width="13" stroke-linecap="round"/>
+        <circle id="tailTip" r="7.5" style="fill: var(--cat-ink)"/>
+
+        <!-- Near body: torso and legs share one outline, so there is no seam at the hip -->
+        <use href="#torsoShapes" class="pass-sticker"/>
+        <use href="#legShapes" class="pass-sticker"/>
+        <use href="#headShapes" class="pass-sticker"/>
+        <use href="#armShapes" class="pass-sticker"/>
+        <use href="#torsoShapes" class="pass-ink"/>
+        <use href="#legShapes" class="pass-ink"/>
+        <use href="#torsoShapes" class="pass-fur"/>
+        <use href="#legShapes" class="pass-fur"/>
+
+        <!-- Body muscles -->
+        <g data-seg="torso">
+          <path class="m" data-m="traps" d="M -31 -90 C -22 -107 8 -110 22 -104 C 8 -99 -10 -93 -25 -80 Z"/>
+          <path class="m" data-m="chest" d="M 11 -99 C 36 -101 50 -77 37 -56 C 27 -49 13 -55 10 -66 Z"/>
+          <path class="m" data-m="lats" d="M -35 -80 C -21 -70 -13 -56 -15 -36 C -27 -46 -37 -62 -35 -80 Z"/>
+          <path class="m" data-m="abs" d="M 12 -49 C 26 -47 28 -28 23 -5 L 11 -5 C 9 -27 9 -41 12 -49 Z"/>
+          <path class="m" data-m="lowerBack" d="M -29 -38 C -19 -27 -18 -12 -18 1 L -22 5 C -28 -9 -29 -23 -29 -38 Z"/>
+          <path class="def" d="M 13 -57 Q 27 -50 38 -57"/>
+          <path class="def" d="M 13 -39 L 25 -39 M 13 -28 L 26 -28 M 13 -17 L 24 -17" stroke-width="1.6"/>
+        </g>
+        <g data-seg="thigh">
+          <circle class="m" data-m="glutes" cx="-11" cy="-2" r="21"/>
+          <path class="m" data-m="quads" d="M 5 -8 C 30 -8 37 20 24 47 C 17 54 9 51 7 44 C 3 28 3 12 5 -8 Z"/>
+          <path class="m" data-m="hamstrings" d="M -2 21 C -27 16 -31 33 -20 47 C -13 52 -6 47 -4 41 C -3 34 -2 27 -2 21 Z"/>
+          <path class="def" d="M 14 6 Q 20 26 14 43"/>
+        </g>
+        <g data-seg="shin">
+          <path class="m" data-m="calves" d="M -3 1 C -31 4 -29 25 -14 40 C -8 28 -4 14 -3 1 Z"/>
+        </g>
+        <g data-seg="foot">
+          <path class="detail" d="M 29 5 L 29 13 M 38 3 L 38 13"/>
+        </g>
+
+        <!-- Head -->
+        <g id="ribbons">
+          <path id="ribInk" fill="none" style="stroke: var(--cat-ink)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+          <path id="ribFur" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+        <use href="#headShapes" class="pass-ink"/>
+        <use href="#headShapes" class="pass-fur"/>
+        <g data-seg="head">
+          <path d="M -34 -62 C -12 -78 -4 -64 -8 -50 C -14 -36 -28 -32 -44 -38 Z" clip-path="url(#headClip)" style="fill: var(--cat-ink)"/>
+          <path data-ear="b" d="M -18 -56 Q -22 -75 -19 -74 Q -13 -70 -9 -63 Z" style="fill: #FFB3BE"/>
+          <path data-ear="f" d="M 6 -64 Q 11 -84 15 -83 Q 20 -77 23 -63 Z" style="fill: #FFB3BE"/>
+          <!-- headband (hachimaki) -->
+          <path d="M -34 -55 Q 4 -76 41 -53 L 40 -44 Q 4 -65 -35 -46 Z" fill="#fff" style="stroke: var(--cat-ink)" stroke-width="2.5" stroke-linejoin="round"/>
+          <text x="6" y="-56" font-family="Dela Gothic One" font-size="11" text-anchor="middle" style="fill: var(--red)" transform="rotate(-6 6 -56)">力</text>
+          <!-- face: big sparkly eye, squints into ">" while pushing, blinks between reps -->
+          <g id="eyeOpen">
+            <path d="M 15 -43 L 24 -41" class="detail" stroke-width="2.2"/>
+            <ellipse cx="21" cy="-31" rx="7.5" ry="9.5" style="fill: var(--cat-ink)"/>
+            <ellipse cx="21" cy="-26" rx="5" ry="3.6" fill="#4B4E8C"/>
+            <circle cx="23.8" cy="-35" r="3.3" fill="#fff"/>
+            <circle cx="18.3" cy="-26.6" r="1.6" fill="#fff"/>
+            <path d="M 13.6 -35 L 9.5 -38" class="detail" stroke-width="2"/>
+          </g>
+          <g id="eyeShut" style="display: none">
+            <path d="M 15 -39 L 26 -32 L 15 -25" class="detail" stroke-width="3.2" stroke-linejoin="round"/>
+          </g>
+          <g id="eyeBlink" style="display: none">
+            <path d="M 13.5 -31 Q 21 -24 28.5 -31" class="detail" stroke-width="3"/>
+          </g>
+          <ellipse cx="11" cy="-18" rx="8" ry="4.6" fill="#FF8FA0" opacity=".75"/>
+          <path d="M 6 -16 L 8 -20 M 10 -16 L 12 -20 M 14 -16 L 16 -20" class="detail" stroke-width="1.1"/>
+          <path d="M 36 -28 L 41 -28 L 38.5 -25 Z" fill="#FF6F86" style="stroke: var(--cat-ink)" stroke-width="1.2" stroke-linejoin="round"/>
+          <path d="M 33.5 -21 Q 35.8 -18.6 38.5 -21.4 Q 41 -18.6 43 -21" class="detail" stroke-width="1.5"/>
+          <path d="M 33 -24 L 52 -28 M 33 -21 L 52 -19" class="detail" stroke-width="1.1"/>
+          <path id="sweat" d="M 40 -66 Q 46 -58 44 -54 Q 40 -50 37 -55 Q 36 -59 40 -66 Z" fill="#8FD8FF" style="stroke: var(--cat-ink); display: none" stroke-width="1.5"/>
+        </g>
+
+        <g id="dbNearBack" class="gear-dumbbell"><use href="#dbBackArt"/></g>
+
+        <!-- Near arm -->
+        <use href="#armShapes" class="pass-ink"/>
+        <use href="#armShapes" class="pass-fur"/>
+        <g data-seg="upper">
+          <path class="m" data-m="frontDelt" d="M 0 -19 C 18 -19 25 2 17 21 C 9 14 3 2 0 -19 Z"/>
+          <path class="m" data-m="rearDelt" d="M 0 -19 C -18 -19 -25 2 -17 21 C -9 14 -3 2 0 -19 Z"/>
+          <g data-flex><path class="m" data-m="biceps" d="M 5 17 C 21 20 21 41 9 50 C 5 40 4 28 5 17 Z"/></g>
+          <path class="m" data-m="triceps" d="M -5 17 C -22 20 -21 41 -9 50 C -5 40 -4 28 -5 17 Z"/>
+          <path class="def" d="M -13 17 Q 0 25 13 17"/>
+        </g>
+        <g data-seg="fore">
+          <path class="m" data-m="forearms" d="M -11 0 C 11 -2 16 14 9 30 C 2 21 -6 11 -11 0 Z"/>
+        </g>
+        <!-- Bar in front of the near paw, then the toes that wrap over it -->
+        <g id="bbFront" class="gear-barbell">
+          <line id="barFrontInk" style="stroke: var(--cat-ink)" stroke-width="8" stroke-linecap="round"/>
+          <line id="barFront" stroke="#9A9A9A" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <g data-seg="paw">
+          <path d="M -12.5 1 C -13 10 -7 14.5 0 14.5 C 7 14.5 13 10 12.5 1 C 6 -2 -6 -2 -12.5 1 Z" style="fill: var(--fur); stroke: var(--cat-ink)" stroke-width="2.6" stroke-linejoin="round"/>
+          <path class="detail" d="M -4.5 5 L -4 12 M 4.5 5 L 4 12" stroke-width="1.6"/>
+        </g>
+        <g id="dbNearFront" class="gear-dumbbell"><use href="#dbFrontArt"/></g>
+        <use href="#plateArt" id="plateNear" class="gear-barbell"/>
+      </svg>
+    </div>
+    <div class="muscles">
+      <div class="row"><span class="tag main">MAIN</span><span id="mainList"></span></div>
+      <div class="row"><span class="tag helper">HELPER</span><span id="helperList"></span></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="seg" id="exButtons"></div>
+    <div class="seg">
+      <button id="themeBtn" aria-pressed="false">DARK MODE</button>
+      <button id="motionBtn" aria-pressed="false">REDUCE MOTION</button>
+      <button id="slowBtn" aria-pressed="false">SLOW</button>
+    </div>
+  </div>
+
+  <div class="notes">
+    <p><b>What this proves.</b> The cat is drawn once, as about a dozen flat parts. Each exercise is only a short list of joint angles. Every move above shares the same drawing. Only the numbers differ.</p>
+    <p><b>Colours</b> come from the app theme, so dark mode works with no extra art. The worked muscles are red with halftone dots, like the flyer.</p>
+  </div>
+</main>
+
+<script>
+// ---------- body sizes ----------
+// A chibi build: short thick legs, long strong arms, and a big head.
+const L = { shin: 46, thigh: 50, upper: 52, fore: 52 };
+const ANKLE = { x: 188, y: 362 };
+const SHOULDER_LOCAL = { x: 2, y: -80 };
+const NECK_LOCAL = { x: 8, y: -93 };
+const TAIL_LOCAL = { x: -25, y: -6 };
+const HEAD_SCALE = 1.22;
+const KNOT_LOCAL = { x: -34, y: -51 };
+// The far side of the body is drawn a little back and up, along the same slant as the bar.
+const FAR = { x: -13, y: -3 };
+// The far leg: its hip sits just behind the near one, and its foot is planted a step further back.
+const FAR_HIP = { x: -4, y: -2 }, FAR_ANKLE = { x: -22, y: -4 };
+
+const MUSCLE_NAMES = {
+  quads: 'Quads', glutes: 'Glutes', hamstrings: 'Hamstrings', calves: 'Calves',
+  lowerBack: 'Lower back', abs: 'Core', chest: 'Chest', lats: 'Lats', traps: 'Traps',
+  frontDelt: 'Front shoulders', rearDelt: 'Rear shoulders', biceps: 'Biceps',
+  triceps: 'Triceps', forearms: 'Forearms',
+};
+
+// ---------- the exercises: only numbers ----------
+// Angles are in degrees. Leg and torso angles lean forward when positive.
+// shrug lifts the shoulder a few units. headX slides the head forward or back.
+// arm.mode 'ik': the paw goes to a target point and the elbow works itself out.
+//   frame says what the target is measured from: 'torso' (hip), 'shoulder', or 'world' (ankle).
+// view -1 looks at the cat from a little in front, so the near plate slides toward its back.
+//   len below 1 draws the arm shorter, for when it points out to the side, away from the viewer.
+//   lenUpper does the same for the upper arm only.
+// arm.mode 'fk': upper arm and forearm angles are given directly.
+// Each key is [time, pose, ease]. The ease shapes the move that ARRIVES at that key:
+//   'io' slow-fast-slow (default), 'in' speeds up, 'out' slows down, 'back' goes a touch past and settles.
+const EXERCISES = {
+  squat: {
+    title: 'SQUAT', kana: 'スクワット', hanko: '脚', period: 3.6, gear: 'barbell', view: -1,
+    main: ['quads', 'glutes'], helper: ['hamstrings', 'lowerBack', 'abs'],
+    effort: [0.55, 0.84], still: 0.5,
+    keys: (() => {
+      const arm = { mode: 'ik', frame: 'torso', tx: -13, ty: -91, bend: -1, len: 0.72 };
+      const top = { shin: 5, thigh: 3, torso: 8, head: 2, arm };
+      const brace = { shin: 4, thigh: 3, torso: 5, head: -3, arm };      // big breath, chest up
+      const bottom = { shin: 26, thigh: -96, torso: 33, head: 9, arm };
+      const sink = { shin: 28, thigh: -101, torso: 36, head: 12, arm };  // tiny bounce before the drive
+      return [[0, top], [0.09, brace], [0.46, bottom], [0.55, sink], [0.84, top, 'back'], [1, top]];
+    })(),
+  },
+  ohp: {
+    title: 'OVERHEAD PRESS', kana: 'オーバーヘッドプレス', hanko: '肩', period: 3.4, gear: 'barbell',
+    main: ['frontDelt', 'triceps'], helper: ['traps', 'abs'],
+    effort: [0.12, 0.5], still: 0.5,
+    keys: (() => {
+      const arm = (tx, ty) => ({ mode: 'ik', frame: 'shoulder', tx, ty, bend: 1 });
+      const rack = { torso: 2, arm: arm(24, -6) };
+      const load = { torso: 0, head: -4, arm: arm(24, -2) };                    // brace, bar sinks a hair
+      const pass = { torso: -4, head: -13, headX: -9, arm: arm(49, -50) };      // chin back, bar goes by the nose
+      const top = { torso: -1, head: 4, headX: 8, headY: 9, shrug: 8, arm: arm(-3, -114) };  // head through, shrug up
+      return [[0, rack], [0.12, load], [0.3, pass, 'in'], [0.5, top, 'back'], [0.62, top],
+        [0.8, pass, 'in'], [0.93, rack, 'out'], [1, rack]];
+    })(),
+  },
+  deadlift: {
+    title: 'DEADLIFT', kana: 'デッドリフト', hanko: '背', period: 3.8, gear: 'barbell',
+    main: ['glutes', 'hamstrings', 'lowerBack'], helper: ['quads', 'traps', 'lats', 'forearms'],
+    effort: [0.12, 0.46], still: 0.3,
+    keys: (() => {
+      const arm = (tx, ty) => ({ mode: 'ik', frame: 'world', tx, ty, bend: 1 });
+      const floor = { shin: 12, thigh: -50, torso: 48, head: 30, arm: arm(23, -30) };
+      const slack = { shin: 12, thigh: -53, torso: 45, head: 25, arm: arm(23, -30) };   // hips set, chest up
+      const knee = { shin: 4, thigh: -30, torso: 40, head: 20, arm: arm(23, -54) };
+      const lock = { shin: 0, thigh: 1, torso: -4, head: -2, arm: arm(20, -79) };       // hips through
+      const top = { shin: 0, thigh: 0, torso: -1, head: 0, arm: arm(20, -78) };
+      return [[0, floor], [0.12, slack], [0.28, knee, 'in'], [0.46, lock, 'out'], [0.54, top], [0.6, top],
+        [0.76, knee, 'in'], [0.9, floor, 'out'], [1, floor]];
+    })(),
+  },
+  dbpress: {
+    title: 'DB SHOULDER PRESS', kana: 'ダンベルショルダープレス', hanko: '肩', period: 3.2, gear: 'dumbbell',
+    main: ['frontDelt', 'triceps'], helper: ['traps', 'abs'],
+    effort: [0.1, 0.44], still: 0.46,
+    keys: (() => {
+      // At the bottom the elbow points out to the side, so the upper arm is drawn short (lenUpper).
+      const arm = (tx, ty, lenUpper) => ({ mode: 'ik', frame: 'shoulder', tx, ty, bend: 1, lenUpper });
+      const low = { torso: 2, arm: arm(-8, -30, 0.45) };
+      const load = { torso: 1, head: -2, arm: arm(-8, -26, 0.45) };
+      const top = { torso: 0, head: 3, headX: 7, headY: 7, shrug: 7, arm: arm(-4, -112, 1) };
+      return [[0, low], [0.1, load], [0.44, top, 'back'], [0.58, top], [0.92, low], [1, low]];
+    })(),
+  },
+  dbcurl: {
+    title: 'BICEP CURL', kana: 'ダンベルカール', hanko: '腕', period: 3.0, gear: 'dumbbell',
+    main: ['biceps'], helper: ['forearms', 'frontDelt'],
+    effort: [0.12, 0.46], still: 0.46,
+    keys: (() => {
+      const down = { torso: 3, arm: { mode: 'fk', ua: 6, fa: 20 } };
+      const load = { torso: 5, head: 2, arm: { mode: 'fk', ua: 3, fa: 9 } };       // arm goes long first
+      const up = { torso: 1, head: -3, arm: { mode: 'fk', ua: 12, fa: 146 } };
+      const squeeze = { torso: 1, head: -2, arm: { mode: 'fk', ua: 13, fa: 151 } };
+      return [[0, down], [0.12, load], [0.46, up, 'back'], [0.56, squeeze], [0.92, down], [1, down]];
+    })(),
+  },
+  curl: {
+    title: 'BARBELL CURL', kana: 'バーベルカール', hanko: '腕', period: 3.0, gear: 'barbell',
+    main: ['biceps'], helper: ['forearms', 'frontDelt'],
+    effort: [0.12, 0.46], still: 0.46,
+    keys: (() => {
+      const down = { torso: 3, arm: { mode: 'fk', ua: 8, fa: 22 } };
+      const load = { torso: 5, head: 2, arm: { mode: 'fk', ua: 5, fa: 12 } };
+      const up = { torso: 1, head: -3, arm: { mode: 'fk', ua: 13, fa: 146 } };
+      const squeeze = { torso: 1, head: -2, arm: { mode: 'fk', ua: 14, fa: 151 } };
+      return [[0, down], [0.12, load], [0.46, up, 'back'], [0.56, squeeze], [0.92, down], [1, down]];
+    })(),
+  },
+};
+// Fill in the numbers a pose leaves out, so any two poses can be blended.
+for (const ex of Object.values(EXERCISES)) {
+  for (const key of ex.keys) {
+    key[1] = { shin: 0, thigh: 0, torso: 0, head: 0, headX: 0, headY: 0, shrug: 0, ...key[1], arm: { len: 1, lenUpper: 1, ...key[1].arm } };
+  }
+}
+
+// ---------- small maths helpers ----------
+const rad = (d) => (d * Math.PI) / 180;
+const deg = (r) => (r * 180) / Math.PI;
+const up = (a, len) => ({ x: Math.sin(rad(a)) * len, y: -Math.cos(rad(a)) * len });
+const down = (a, len) => ({ x: Math.sin(rad(a)) * len, y: Math.cos(rad(a)) * len });
+const add = (p, v) => ({ x: p.x + v.x, y: p.y + v.y });
+function toWorld(local, origin, a) {
+  const c = Math.cos(rad(a)), s = Math.sin(rad(a));
+  return { x: origin.x + local.x * c - local.y * s, y: origin.y + local.x * s + local.y * c };
+}
+// A limb drawn pointing down its own frame, from joint P to joint Q.
+const limbT = (P, Q) => `translate(${P.x} ${P.y}) rotate(${deg(Math.atan2(-(Q.x - P.x), Q.y - P.y))})`;
+// Two-bone reach: where the elbow goes so the paw lands on the target.
+function reach(A, T, l1, l2, bend) {
+  let dx = T.x - A.x, dy = T.y - A.y, d = Math.hypot(dx, dy);
+  const max = l1 + l2 - 0.01, min = Math.abs(l1 - l2) + 0.01;
+  const dc = Math.min(max, Math.max(min, d));
+  const base = Math.atan2(dy, dx);
+  const a = Math.acos((l1 * l1 + dc * dc - l2 * l2) / (2 * l1 * dc));
+  const E = { x: A.x + Math.cos(base + bend * a) * l1, y: A.y + Math.sin(base + bend * a) * l1 };
+  const H = { x: A.x + Math.cos(base) * dc, y: A.y + Math.sin(base) * dc };
+  return { E, H };
+}
+const EASE = {
+  io: (u) => u * u * (3 - 2 * u),
+  in: (u) => u * u,
+  out: (u) => 1 - (1 - u) * (1 - u),
+  back: (u) => 1 + 2 * Math.pow(u - 1, 3) + Math.pow(u - 1, 2),   // goes about 4% past, then settles
+};
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const smooth = (a, b, v) => EASE.io(clamp((v - a) / (b - a), 0, 1));
+const wrap = (t) => ((t % 1) + 1) % 1;
+function mix(a, b, e) {
+  if (typeof a === 'number') return a + (b - a) * e;
+  if (a && typeof a === 'object') {
+    const out = {};
+    for (const k of Object.keys(a)) out[k] = mix(a[k], b[k], e);
+    return out;
+  }
+  return a;
+}
+function poseAt(keys, t) {
+  for (let i = 0; i < keys.length - 1; i++) {
+    const [t0, p0] = keys[i], [t1, p1, e] = keys[i + 1];
+    if (t >= t0 && t <= t1) return mix(p0, p1, t1 === t0 ? 0 : EASE[e || 'io']((t - t0) / (t1 - t0)));
+  }
+  return keys[keys.length - 1][1];
+}
+// Where every joint is at time t. Pure maths, no drawing, so we can also ask "where was it a beat ago?"
+function solve(ex, t) {
+  const p = poseAt(ex.keys, t);
+  const knee = add(ANKLE, up(p.shin, L.shin));
+  const hip = add(knee, up(p.thigh, L.thigh));
+  const shoulder = toWorld({ x: SHOULDER_LOCAL.x, y: SHOULDER_LOCAL.y - p.shrug }, hip, p.torso);
+  const neck = toWorld(NECK_LOCAL, hip, p.torso);
+  const head = { x: neck.x + p.headX, y: neck.y + p.headY };
+  const l1 = L.upper * p.arm.len * p.arm.lenUpper, l2 = L.fore * p.arm.len;
+  let elbow, paw;
+  if (p.arm.mode === 'fk') {
+    elbow = add(shoulder, down(p.arm.ua, l1));
+    paw = add(elbow, down(p.arm.fa, l2));
+  } else {
+    const target = p.arm.frame === 'torso' ? toWorld({ x: p.arm.tx, y: p.arm.ty }, hip, p.torso)
+      : p.arm.frame === 'world' ? { x: ANKLE.x + p.arm.tx, y: ANKLE.y + p.arm.ty }
+      : { x: shoulder.x + p.arm.tx, y: shoulder.y + p.arm.ty };
+    const r = reach(shoulder, target, l1, l2, p.arm.bend);
+    elbow = r.E; paw = r.H;
+  }
+  const knot = toWorld({ x: KNOT_LOCAL.x * HEAD_SCALE, y: KNOT_LOCAL.y * HEAD_SCALE }, head, p.head);
+  const tail = toWorld(TAIL_LOCAL, hip, p.torso);
+  return { p, knee, hip, shoulder, neck, head, elbow, paw, knot, tail };
+}
+
+// ---------- drawing ----------
+const svg = document.getElementById('svg');
+const segs = {};
+for (const el of svg.querySelectorAll('[data-seg]')) (segs[el.dataset.seg] ||= []).push(el);
+const setSeg = (name, t) => segs[name].forEach((el) => el.setAttribute('transform', t));
+const $ = (id) => document.getElementById(id);
+
+// burst rays
+(function makeBurst() {
+  const g = $('burst'), cx = 200, cy = 190, n = 28;
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * Math.PI * 2, a1 = a0 + Math.PI / n;
+    d += `M ${cx} ${cy} L ${cx + Math.cos(a0) * 400} ${cy + Math.sin(a0) * 400} L ${cx + Math.cos(a1) * 400} ${cy + Math.sin(a1) * 400} Z `;
+  }
+  g.innerHTML = `<path d="${d}" style="fill: var(--burst)"/>`;
+})();
+
+// Half the bar, from the paw to a plate, as it looks on screen.
+const BAR_HALF = { x: 62, y: 10 };
+function setLine(id, a, b) {
+  for (const [k, v] of Object.entries({ x1: a.x, y1: a.y, x2: b.x, y2: b.y })) $(id).setAttribute(k, v);
+}
+function placeGear(gear, grip, view) {
+  for (const el of svg.querySelectorAll('.gear-barbell')) el.style.display = gear === 'barbell' ? '' : 'none';
+  for (const el of svg.querySelectorAll('.gear-dumbbell')) el.style.display = gear === 'dumbbell' ? '' : 'none';
+  const at = `translate(${grip.x} ${grip.y})`;
+  if (gear === 'dumbbell') {
+    // The far paw holds its own dumbbell; its group is already shifted with the far arm.
+    for (const id of ['dbFar', 'dbNearBack', 'dbNearFront']) $(id).setAttribute('transform', at);
+  } else if (gear === 'barbell') {
+    const half = { x: BAR_HALF.x * view, y: BAR_HALF.y };
+    const near = add(grip, half), far = add(grip, { x: -half.x, y: -half.y });
+    const nearEnd = add(grip, { x: half.x * 1.3, y: half.y * 1.3 });
+    const farEnd = add(grip, { x: -half.x * 1.3, y: -half.y * 1.3 });
+    setLine('barBackInk', farEnd, grip); setLine('barBack', farEnd, grip);
+    setLine('barFrontInk', grip, nearEnd); setLine('barFront', grip, nearEnd);
+    $('plateFar').setAttribute('transform', `translate(${far.x} ${far.y})`);
+    $('plateNear').setAttribute('transform', `translate(${near.x} ${near.y})`);
+  }
+}
+const flexEls = svg.querySelectorAll('[data-flex]');
+const earEls = svg.querySelectorAll('[data-ear]');
+const EAR_PIVOT = { b: '-13 -58', f: '14 -62' };
+
+function draw(ex, t, still) {
+  const r = solve(ex, t);
+  const { p, knee, hip, shoulder, head, elbow, paw } = r;
+  // The same skeleton one beat and two beats ago. Loose bits (ears, ribbons, tail) follow these.
+  const r1 = still ? r : solve(ex, wrap(t - 0.03));
+  const r2 = still ? r : solve(ex, wrap(t - 0.07));
+  const [e0, e1] = ex.effort;
+  const push = still ? 0 : smooth(e0 - 0.02, e0 + 0.03, t) * (1 - smooth(e1 - 0.01, e1 + 0.05, t));
+  const pushing = !still && t >= e0 && t <= e1;
+
+  setSeg('torso', `translate(${hip.x} ${hip.y}) rotate(${p.torso})`);
+  setSeg('thigh', limbT(hip, knee));
+  setSeg('shin', limbT(knee, ANKLE));
+  setSeg('foot', `translate(${ANKLE.x} ${ANKLE.y})`);
+  // the head squashes a little while the cat strains
+  setSeg('head', `translate(${head.x} ${head.y}) rotate(${p.head}) scale(${HEAD_SCALE * (1 + 0.025 * push)} ${HEAD_SCALE * (1 - 0.04 * push)})`);
+
+  setSeg('upper', `${limbT(shoulder, elbow)} scale(1 ${p.arm.len * p.arm.lenUpper})`);
+  setSeg('fore', `${limbT(elbow, paw)} scale(1 ${p.arm.len})`);
+  setSeg('paw', limbT(paw, add(paw, { x: paw.x - elbow.x, y: paw.y - elbow.y })));
+  const view = ex.view || 1;
+  placeGear(ex.gear, paw, view);
+  $('farArm').setAttribute('transform', `translate(${FAR.x * view} ${FAR.y})`);
+
+  // far leg: same bones, own hip and foot spot, knee worked out by the same two-bone reach
+  const fHip = add(hip, FAR_HIP), fAnkle = add(ANKLE, FAR_ANKLE);
+  const fKnee = reach(fHip, fAnkle, L.thigh, L.shin, -1).E;
+  setSeg('farThigh', limbT(fHip, fKnee));
+  setSeg('farShin', limbT(fKnee, fAnkle));
+  setSeg('farFoot', `translate(${fAnkle.x} ${fAnkle.y})`);
+
+  // biceps swell as the elbow bends
+  const a1 = Math.atan2(elbow.y - shoulder.y, elbow.x - shoulder.x), a2 = Math.atan2(paw.y - elbow.y, paw.x - elbow.x);
+  const bendDeg = Math.abs(deg(Math.atan2(Math.sin(a2 - a1), Math.cos(a2 - a1))));
+  const flex = smooth(20, 150, bendDeg);
+  flexEls.forEach((el) => el.setAttribute('transform', `translate(6 31) scale(${1 + 0.55 * flex} ${1 + 0.06 * flex}) translate(-6 -31)`));
+
+  // ears lag a beat behind the head: they fold back as it rises and perk as it drops
+  const hv = { x: r1.head.x - r2.head.x, y: r1.head.y - r2.head.y };
+  const twitch = still ? 0 : Math.max(0, Math.sin((t - 0.93) / 0.05 * Math.PI)) * (t > 0.93 && t < 0.98 ? 9 : 0);
+  const earA = clamp(hv.y * 1.4 - hv.x * 1.2 + (p.head - r2.p.head) * 0.8, -16, 16);
+  earEls.forEach((el) => {
+    const k = el.dataset.ear;
+    el.setAttribute('transform', `rotate(${(k === 'b' ? earA * 1.25 : earA) + (k === 'f' ? twitch : 0)} ${EAR_PIVOT[k]})`);
+  });
+
+  // tail: the root is on the body, the middle and tip follow late, plus a lazy sway
+  const sway = still ? 0 : Math.sin(t * Math.PI * 4) * 6;
+  const b = r.tail, b1 = r1.tail, b2 = r2.tail;
+  const lag1 = { x: (b1.x - b.x) * 1.2, y: (b1.y - b.y) * 1.2 }, lag2 = { x: (b2.x - b.x) * 1.5, y: (b2.y - b.y) * 1.5 };
+  const tip = { x: b.x - 38 + lag2.x - sway * 0.4, y: b.y - 50 + lag2.y + sway };
+  const tail = `M ${b.x} ${b.y} C ${b.x - 34} ${b.y + 14} ${b.x - 58 + lag1.x} ${b.y - 14 + lag1.y + sway * 0.5} ${tip.x} ${tip.y}`;
+  for (const id of ['tailSticker', 'tailInk', 'tailFur']) $(id).setAttribute('d', tail);
+  $('tailTip').setAttribute('transform', `translate(${tip.x} ${tip.y})`);
+
+  // headband ribbons trail behind the knot
+  const k0 = r.knot;
+  const f = still ? 0 : Math.sin(t * Math.PI * 12) * 2;
+  const tr1 = { x: (r1.knot.x - k0.x) * 1.3, y: (r1.knot.y - k0.y) * 1.3 }, tr2 = { x: (r2.knot.x - k0.x) * 1.6, y: (r2.knot.y - k0.y) * 1.6 };
+  const strand = (dx, dy, s) => `M ${k0.x} ${k0.y} Q ${k0.x + dx * 0.55 + tr1.x} ${k0.y + dy * 0.2 - 3 + tr1.y + f * s} ${k0.x + dx + tr2.x} ${k0.y + dy + tr2.y - f * s}`;
+  const rib = `${strand(-27, 3, 1)} ${strand(-21, 16, -1)}`;
+  $('ribInk').setAttribute('d', rib);
+  $('ribFur').setAttribute('d', rib);
+
+  // face and flyer burst react to the push
+  const blink = !still && !pushing && t > 0.955 && t < 0.985;
+  $('burst').setAttribute('opacity', 0.3 + 0.45 * push);
+  $('burst').setAttribute('transform', `rotate(${push * 3} 200 190)`);
+  $('eyeOpen').style.display = pushing || blink ? 'none' : '';
+  $('eyeShut').style.display = pushing ? '' : 'none';
+  $('eyeBlink').style.display = blink ? '' : 'none';
+  $('sweat').style.display = pushing ? '' : 'none';
+  $('sweat').setAttribute('transform', `translate(${(t - e0) / (e1 - e0) * 2} ${(t - e0) / (e1 - e0) * 9})`);
+  $('shadow').setAttribute('cx', hip.x + 12);
+}
+
+// ---------- page controls ----------
+let current = 'squat', slow = false, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function selectExercise(key) {
+  current = key;
+  const ex = EXERCISES[key];
+  $('title').textContent = ex.title;
+  $('tate').textContent = ex.kana;
+  $('hanko').textContent = ex.hanko;
+  $('mainList').textContent = ex.main.map((m) => MUSCLE_NAMES[m]).join(' · ');
+  $('helperList').textContent = ex.helper.map((m) => MUSCLE_NAMES[m]).join(' · ');
+  for (const el of svg.querySelectorAll('.m')) {
+    el.classList.toggle('main', ex.main.includes(el.dataset.m));
+    el.classList.toggle('helper', ex.helper.includes(el.dataset.m));
+  }
+  for (const b of $('exButtons').children) b.setAttribute('aria-pressed', String(b.dataset.key === key));
+}
+for (const [key, ex] of Object.entries(EXERCISES)) {
+  const b = document.createElement('button');
+  b.textContent = ex.title; b.dataset.key = key;
+  b.onclick = () => selectExercise(key);
+  $('exButtons').appendChild(b);
+}
+const darkNow = () => document.documentElement.dataset.theme
+  ? document.documentElement.dataset.theme === 'dark'
+  : matchMedia('(prefers-color-scheme: dark)').matches;
+function syncButtons() {
+  $('themeBtn').setAttribute('aria-pressed', String(darkNow()));
+  $('motionBtn').setAttribute('aria-pressed', String(reduce));
+  $('slowBtn').setAttribute('aria-pressed', String(slow));
+}
+$('themeBtn').onclick = () => { document.documentElement.dataset.theme = darkNow() ? 'light' : 'dark'; syncButtons(); };
+$('motionBtn').onclick = () => { reduce = !reduce; syncButtons(); };
+$('slowBtn').onclick = () => { slow = !slow; syncButtons(); };
+
+// optional URL params for screenshots: ?ex=ohp&t=0.5&theme=dark
+const q = new URLSearchParams(location.search);
+if (q.get('theme')) document.documentElement.dataset.theme = q.get('theme');
+const fixedT = q.has('t') ? Number(q.get('t')) : null;
+selectExercise(EXERCISES[q.get('ex')] ? q.get('ex') : 'squat');
+syncButtons();
+
+let clock = 0, last = performance.now();
+function frame(now) {
+  const dt = (now - last) / 1000; last = now;
+  clock += dt * (slow ? 0.4 : 1);
+  const ex = EXERCISES[current];
+  if (fixedT !== null) draw(ex, fixedT, false);
+  else if (reduce) draw(ex, ex.still, true);
+  else draw(ex, (clock / ex.period) % 1, false);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

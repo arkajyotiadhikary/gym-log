@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
+import { moveFor } from '@/logic/cat/moves';
+import { exerciseInfo } from '@/logic/exerciseInfo';
 import type { Exercise, ExerciseId } from '@/logic/types';
+import { CatCoach } from '@/ui/cat/CatCoach';
 import { PrimaryButton } from '@/ui/PrimaryButton';
 import { QuietButton } from '@/ui/QuietButton';
 import { Sheet } from '@/ui/Sheet';
@@ -86,6 +89,7 @@ export function ExercisePickerSheet(props: {
                 disabled={added}
                 onPress={() => props.onPick(exercise)}
                 style={styles.rowMain}>
+                <CatPreview name={exercise.name} />
                 <Text style={[styles.rowName, { color: added ? theme.muted : theme.ink }]}>{exercise.name}</Text>
                 {added ? <Text style={[styles.rowHint, { color: theme.muted }]}>Added</Text> : null}
               </Pressable>
@@ -102,6 +106,18 @@ export function ExercisePickerSheet(props: {
       </ScrollView>
       <QuietButton label="New exercise" onPress={() => setMode({ kind: 'form', exercise: null })} />
     </Sheet>
+  );
+}
+
+/** A small still picture of the cat doing the move, or an empty space of the same size. */
+function CatPreview(props: { name: string }) {
+  const move = moveFor(props.name);
+  const info = exerciseInfo(props.name);
+  if (move === null || info === null) return <View style={styles.preview} />;
+  return (
+    <View style={styles.preview}>
+      <CatCoach move={move} main={info.main} helper={info.helper} width={44} animate={false} burst={false} tight />
+    </View>
   );
 }
 
@@ -159,8 +175,9 @@ function ExerciseForm(props: {
 const styles = StyleSheet.create({
   list: { maxHeight: 360, marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 56 },
-  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56 },
-  rowName: { fontFamily: fonts.body, fontSize: 18, flexShrink: 1 },
+  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60 },
+  preview: { width: 44, height: 50 },
+  rowName: { fontFamily: fonts.body, fontSize: 18, flexShrink: 1, flexGrow: 1 },
   rowHint: { fontFamily: fonts.body, fontSize: 15, marginHorizontal: 8 },
   rowEdit: { minWidth: 56, minHeight: minTouch, alignItems: 'flex-end', justifyContent: 'center', paddingLeft: 12 },
   rowEditText: { fontFamily: fonts.bodyMedium, fontSize: 16 },
