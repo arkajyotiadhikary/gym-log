@@ -129,7 +129,7 @@ function CatArt(props: {
   burst: boolean;
 }) {
   const { frame, colors: c, id } = props;
-  const { seg, skeleton: sk } = frame;
+  const { seg } = frame;
   const dots = `dots${id}`;
   const tone = `tone${id}`;
   const headClip = `head${id}`;
