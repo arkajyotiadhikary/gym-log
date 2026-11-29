@@ -1,4 +1,4 @@
-import TopTabs from 'expo-router/js-top-tabs';
+import { TopTabs } from 'expo-router/js-top-tabs';
 
 import { FlyerTabBar } from '@/ui/FlyerTabBar';
 import { useTheme } from '@/ui/theme';

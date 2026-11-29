@@ -15,6 +15,8 @@ export function ExerciseCard(props: {
   onToggle: (row: TodayRow) => void;
   onEdit: (row: TodayRow, setNumber: number) => void;
   onAddSet: () => void;
+  /** Opens the cat coach for this exercise. */
+  onShowInfo: () => void;
 }) {
   const theme = useTheme();
   const { exercise } = props;
@@ -25,9 +27,16 @@ export function ExerciseCard(props: {
         <View style={[styles.no, { backgroundColor: theme.accent }]}>
           <Text style={[styles.noText, { color: theme.accentInk }]}>{props.number}</Text>
         </View>
-        <Text accessibilityRole="header" style={[styles.name, { color: theme.highlightInk }]}>
-          {exercise.name}
-        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${exercise.name}: show how to do it`}
+          onPress={props.onShowInfo}
+          style={styles.nameButton}>
+          <Text accessibilityRole="header" style={[styles.name, { color: theme.highlightInk }]}>
+            {exercise.name}
+          </Text>
+          <Text style={[styles.how, { color: theme.highlightInk, borderColor: theme.highlightInk }]}>?</Text>
+        </Pressable>
         <Text style={[styles.sets, { color: theme.highlightInk }]}>
           {sets} {sets === 1 ? 'set' : 'sets'}
         </Text>
@@ -82,7 +91,19 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, paddingVertical: 7, borderBottomWidth: borderWidth },
   no: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   noText: { fontFamily: fonts.numBold, fontSize: 17, lineHeight: 20 },
-  name: { flex: 1, fontFamily: fonts.display, fontSize: 17, textTransform: 'uppercase' },
+  nameButton: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: minTouch },
+  name: { flexShrink: 1, fontFamily: fonts.display, fontSize: 17, textTransform: 'uppercase' },
+  how: {
+    fontFamily: fonts.display,
+    fontSize: 11,
+    width: 18,
+    height: 18,
+    lineHeight: 15,
+    textAlign: 'center',
+    borderWidth: 2,
+    borderRadius: 9,
+    overflow: 'hidden',
+  },
   sets: { fontFamily: fonts.bodySemiBold, fontSize: 12, letterSpacing: 0.8, textTransform: 'uppercase' },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 68, paddingLeft: 12, paddingRight: 6, overflow: 'hidden' },
   setNumber: { fontFamily: fonts.numBold, fontSize: 15, width: 26 },
