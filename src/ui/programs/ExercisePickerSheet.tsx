@@ -5,7 +5,7 @@ import type { Exercise, ExerciseId } from '@/logic/types';
 import { PrimaryButton } from '@/ui/PrimaryButton';
 import { QuietButton } from '@/ui/QuietButton';
 import { Sheet } from '@/ui/Sheet';
-import { fonts, minTouch, useTheme } from '@/ui/theme';
+import { borderWidth, fonts, minTouch, useTheme } from '@/ui/theme';
 
 import type { ExerciseActions } from './useProgramEditor';
 
@@ -125,7 +125,7 @@ function ExerciseForm(props: {
           setName(text);
           setNameTaken(false);
         }}
-        style={[styles.input, { color: theme.ink, backgroundColor: theme.ground }]}
+        style={[styles.input, { color: theme.ink, backgroundColor: theme.ground, borderColor: theme.border }]}
       />
       {nameTaken ? (
         <Text accessibilityRole="alert" style={[styles.problem, { color: theme.ink }]}>
@@ -165,8 +165,8 @@ const styles = StyleSheet.create({
   rowEdit: { minWidth: 56, minHeight: minTouch, alignItems: 'flex-end', justifyContent: 'center', paddingLeft: 12 },
   rowEditText: { fontFamily: fonts.bodyMedium, fontSize: 16 },
   note: { fontFamily: fonts.body, fontSize: 17, marginBottom: 20 },
-  label: { fontFamily: fonts.body, fontSize: 15, marginBottom: 6 },
-  input: { fontFamily: fonts.bodySemiBold, fontSize: 20, minHeight: 56, borderRadius: 14, paddingHorizontal: 16 },
+  label: { fontFamily: fonts.bodySemiBold, fontSize: 13, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 6 },
+  input: { fontFamily: fonts.bodySemiBold, fontSize: 20, minHeight: 56, borderWidth, paddingHorizontal: 14 },
   problem: { fontFamily: fonts.bodyMedium, fontSize: 15, marginTop: 8 },
   switchRow: {
     flexDirection: 'row',

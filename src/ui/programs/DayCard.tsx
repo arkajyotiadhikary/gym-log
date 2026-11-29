@@ -1,12 +1,14 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+
 import { formatWeight } from '@/logic/delta';
 import type { DayDraft, DayExerciseDraft } from '@/logic/programDraft';
 import type { Exercise, ExerciseId } from '@/logic/types';
+import { Box, DashedRule } from '@/ui/flyer';
 import { IconButton } from '@/ui/IconButton';
 import { ArrowDownIcon, ArrowUpIcon, CloseIcon } from '@/ui/icons';
 import { QuietButton } from '@/ui/QuietButton';
-import { fonts, minTouch, useTheme } from '@/ui/theme';
+import { borderWidth, fonts, minTouch, useTheme } from '@/ui/theme';
 
 /** "3 × 8 · 62.5 kg", or "3 × 8 · BW" at 0 kg. */
 export function targetText(exercise: DayExerciseDraft): string {
@@ -33,30 +35,32 @@ export function DayCard(props: {
   const { day } = props;
   const name = day.name.trim() === '' ? props.placeholder : day.name;
   return (
-    <View style={[styles.card, { backgroundColor: theme.surface }]}>
-      <View style={styles.top}>
+    <Box style={styles.card}>
+      <View style={[styles.top, { backgroundColor: theme.highlight, borderBottomColor: theme.border }]}>
         <TextInput
           accessibilityLabel={`Name of ${name}`}
           value={day.name}
           onChangeText={props.onRename}
           placeholder={props.placeholder}
-          placeholderTextColor={theme.muted}
-          style={[styles.name, { color: theme.ink }]}
+          placeholderTextColor="#5A5000"
+          style={[styles.name, { color: theme.highlightInk }]}
         />
         <IconButton label={`Move ${name} up`} disabled={props.isFirst} onPress={() => props.onMove(-1)}>
-          <ArrowUpIcon size={22} color={theme.muted} />
+          <ArrowUpIcon size={22} color={theme.highlightInk} />
         </IconButton>
         <IconButton label={`Move ${name} down`} disabled={props.isLast} onPress={() => props.onMove(1)}>
-          <ArrowDownIcon size={22} color={theme.muted} />
+          <ArrowDownIcon size={22} color={theme.highlightInk} />
         </IconButton>
         <IconButton label={`Remove ${name}`} onPress={props.onRemove}>
-          <CloseIcon size={22} color={theme.muted} />
+          <CloseIcon size={22} color={theme.highlightInk} />
         </IconButton>
       </View>
       {day.exercises.map((exercise, index) => {
         const exerciseName = props.exerciseNames.get(exercise.exerciseId)?.name ?? 'Exercise';
         return (
-          <View key={exercise.exerciseId} style={[styles.exercise, { borderTopColor: theme.line }]}>
+          <View key={exercise.exerciseId}>
+            {index > 0 ? <DashedRule /> : null}
+            <View style={styles.exercise}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Edit ${exerciseName} in ${name}: ${targetText(exercise)}`}
@@ -77,23 +81,24 @@ export function DayCard(props: {
               onPress={() => props.onMoveExercise(index, 1)}>
               <ArrowDownIcon size={20} color={theme.muted} />
             </IconButton>
+            </View>
           </View>
         );
       })}
-      <View style={[styles.add, { borderTopColor: theme.line }]}>
-        <QuietButton label="Add exercise" onPress={props.onAddExercise} />
+      <View style={[styles.add, { borderTopColor: theme.border }]}>
+        <QuietButton label="+ Add exercise" onPress={props.onAddExercise} />
       </View>
-    </View>
+    </Box>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 14, marginBottom: 12, paddingLeft: 16, paddingRight: 4 },
-  top: { flexDirection: 'row', alignItems: 'center', minHeight: 60 },
-  name: { flex: 1, minWidth: 0, fontFamily: fonts.bodySemiBold, fontSize: 20, minHeight: minTouch },
-  exercise: { flexDirection: 'row', alignItems: 'center', minHeight: 60, borderTopWidth: 1 },
+  card: { marginBottom: 16 },
+  top: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingLeft: 12, paddingRight: 2, borderBottomWidth: borderWidth },
+  name: { flex: 1, minWidth: 0, fontFamily: fonts.display, fontSize: 18, minHeight: minTouch },
+  exercise: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingLeft: 12, paddingRight: 2 },
   exerciseMain: { flex: 1, paddingVertical: 8 },
-  exerciseName: { fontFamily: fonts.body, fontSize: 17 },
-  target: { fontFamily: fonts.numMedium, fontSize: 17, marginTop: 2 },
-  add: { borderTopWidth: 1, marginLeft: -4 },
+  exerciseName: { fontFamily: fonts.bodySemiBold, fontSize: 17 },
+  target: { fontFamily: fonts.numBold, fontSize: 19, marginTop: 2 },
+  add: { borderTopWidth: borderWidth, paddingHorizontal: 8 },
 });

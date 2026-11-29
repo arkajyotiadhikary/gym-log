@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   addDay,
@@ -19,10 +18,11 @@ import {
 } from '@/logic/programDraft';
 import type { ExerciseId, ProgramId } from '@/logic/types';
 import { ConfirmSheet } from '@/ui/ConfirmSheet';
+import { Banner, Box, SectionHeading, StatusBarCover } from '@/ui/flyer';
 import { IconButton } from '@/ui/IconButton';
 import { BackIcon } from '@/ui/icons';
 import { QuietButton } from '@/ui/QuietButton';
-import { fonts, useTheme } from '@/ui/theme';
+import { fonts, minTouch, useTheme } from '@/ui/theme';
 
 import { DayCard } from './DayCard';
 import { ExercisePickerSheet } from './ExercisePickerSheet';
@@ -53,32 +53,41 @@ export function ProgramEditorScreen(props: { programId: ProgramId | null }) {
     targeting === null ? undefined : days[targeting.dayIndex]?.exercises.find((e) => e.exerciseId === targeting.exerciseId);
 
   return (
-    <SafeAreaView edges={['top']} style={[styles.screen, { backgroundColor: theme.ground }]}>
+    <View style={[styles.screen, { backgroundColor: theme.ground }]}>
       {/* Keeps the day name being typed above the keyboard. */}
       <KeyboardAvoidingView behavior="padding" style={styles.screen}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.back}>
-            <IconButton label="Back to programs" onPress={leave}>
-              <BackIcon size={28} color={theme.ink} />
-            </IconButton>
-          </View>
+        <ScrollView keyboardShouldPersistTaps="handled">
+          <Banner
+            title={props.programId === null ? 'New program' : 'Edit program'}
+            titleSize={40}
+            above={
+              <View style={styles.back}>
+                <IconButton label="Back to programs" onPress={leave}>
+                  <BackIcon size={28} color={theme.highlight} />
+                </IconButton>
+              </View>
+            }
+          />
+          <View style={styles.content}>
           {state.kind === 'missing' ? (
-            <Text style={[styles.note, { color: theme.muted }]}>This program is no longer here.</Text>
+            <Text style={[styles.note, { color: theme.ink }]}>This program is no longer here.</Text>
           ) : null}
           {state.kind === 'ready' ? (
             <>
               <Text style={[styles.label, { color: theme.muted }]}>Program name</Text>
-              <TextInput
-                accessibilityLabel="Program name"
-                value={state.draft.name}
-                onChangeText={(name) => edit((d) => renameProgram(d, name))}
-                placeholder={DEFAULT_PROGRAM_NAME}
-                placeholderTextColor={theme.muted}
-                style={[styles.programName, { color: theme.ink, backgroundColor: theme.surface }]}
-              />
-              <Text accessibilityRole="header" style={[styles.heading, { color: theme.ink }]}>
-                Days
-              </Text>
+              <Box shadow={false}>
+                <TextInput
+                  accessibilityLabel="Program name"
+                  value={state.draft.name}
+                  onChangeText={(name) => edit((d) => renameProgram(d, name))}
+                  placeholder={DEFAULT_PROGRAM_NAME}
+                  placeholderTextColor={theme.muted}
+                  style={[styles.programName, { color: theme.ink }]}
+                />
+              </Box>
+              <View style={styles.heading}>
+                <SectionHeading>Days</SectionHeading>
+              </View>
               {state.draft.days.map((day, index) => (
                 <DayCard
                   // Every field of a day comes from the draft, so its place in the list is a safe key.
@@ -100,8 +109,10 @@ export function ProgramEditorScreen(props: { programId: ProgramId | null }) {
               <Text style={[styles.note, { color: theme.muted }]}>Changes are saved when you leave this screen.</Text>
             </>
           ) : null}
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <StatusBarCover color={theme.accent} />
       {removing === null || removingDay === undefined ? null : (
         <ConfirmSheet
           title={`Remove ${dayName(removing)}?`}
@@ -142,22 +153,16 @@ export function ProgramEditorScreen(props: { programId: ProgramId | null }) {
           }}
         />
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { width: '100%', maxWidth: 480, alignSelf: 'center', padding: 20, paddingTop: 8, paddingBottom: 32 },
-  back: { marginLeft: -12, marginBottom: 8 },
-  label: { fontFamily: fonts.body, fontSize: 15, marginBottom: 6 },
-  programName: {
-    fontFamily: fonts.bodySemiBold,
-    fontSize: 24,
-    minHeight: 60,
-    borderRadius: 14,
-    paddingHorizontal: 16,
-  },
-  heading: { fontFamily: fonts.bodySemiBold, fontSize: 18, marginTop: 28, marginBottom: 10 },
-  note: { fontFamily: fonts.body, fontSize: 15, marginTop: 16 },
+  content: { width: '100%', maxWidth: 480, alignSelf: 'center', padding: 12, paddingTop: 16, paddingBottom: 32 },
+  back: { marginLeft: -12, marginTop: -8 },
+  label: { fontFamily: fonts.bodySemiBold, fontSize: 13, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 6 },
+  programName: { fontFamily: fonts.display, fontSize: 20, minHeight: minTouch + 12, paddingHorizontal: 14 },
+  heading: { marginTop: 20 },
+  note: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, marginTop: 16 },
 });

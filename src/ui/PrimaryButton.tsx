@@ -1,27 +1,47 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { fonts, useTheme } from '@/ui/theme';
+import { borderWidth, fonts, useTheme } from '@/ui/theme';
 
-/** The one filled, accent-coloured button of a screen or sheet. */
+const DROP = 5;
+
+/** The one big red button of a screen or sheet, with a hard shadow that it presses down into. */
 export function PrimaryButton(props: { label: string; onPress: () => void; disabled?: boolean }) {
   const theme = useTheme();
   const disabled = props.disabled === true;
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={props.label}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={props.onPress}
-      style={({ pressed }) => [
-        styles.button,
-        { backgroundColor: theme.accent, opacity: disabled ? 0.4 : pressed ? 0.85 : 1 },
-      ]}>
-      <Text style={[styles.label, { color: theme.accentInk }]}>{props.label}</Text>
+      style={[styles.room, { opacity: disabled ? 0.4 : 1 }]}>
+      {({ pressed }) => (
+        <>
+          <View style={[styles.drop, { backgroundColor: '#111111' }]} />
+          <View
+            style={[
+              styles.button,
+              { backgroundColor: theme.accent, transform: [{ translateY: pressed ? DROP - 1 : 0 }] },
+            ]}>
+            <Text style={[styles.label, { color: theme.accentInk }]}>{props.label}</Text>
+          </View>
+        </>
+      )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  button: { minHeight: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  label: { fontFamily: fonts.bodySemiBold, fontSize: 18 },
+  room: { marginBottom: DROP },
+  drop: { position: 'absolute', left: 0, right: 0, top: DROP, bottom: -DROP },
+  button: {
+    minHeight: 58,
+    borderWidth,
+    borderColor: '#111111',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  label: { fontFamily: fonts.display, fontSize: 19, letterSpacing: 0.4, textAlign: 'center', textTransform: 'uppercase' },
 });

@@ -1,7 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Fragment } from 'react';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
 import type { TodayView } from '@/logic/today';
 import type { DayId } from '@/logic/types';
+import { Chip, DashedRule } from '@/ui/flyer';
 import { Sheet } from '@/ui/Sheet';
 import { fonts, useTheme } from '@/ui/theme';
 
@@ -16,18 +18,13 @@ export function DayPickerSheet(props: {
   return (
     <Sheet title={props.title} onClose={props.onClose}>
       {props.days.map((day, index) => (
-        <Pressable
-          key={day.id}
-          accessibilityRole="button"
-          onPress={() => props.onPick(day.id)}
-          style={[styles.day, index > 0 && { borderTopWidth: 1, borderTopColor: theme.line }]}>
-          <Text style={[styles.name, { color: theme.ink }]}>{day.name}</Text>
-          {day.isShown ? (
-            <View style={[styles.tag, { backgroundColor: theme.accentSoft }]}>
-              <Text style={[styles.tagText, { color: theme.accent }]}>Today</Text>
-            </View>
-          ) : null}
-        </Pressable>
+        <Fragment key={day.id}>
+          {index > 0 ? <DashedRule /> : null}
+          <Pressable accessibilityRole="button" onPress={() => props.onPick(day.id)} style={styles.day}>
+            <Text style={[styles.name, { color: theme.ink }]}>{day.name}</Text>
+            {day.isShown ? <Chip label="Today" color={theme.accent} ink={theme.accentInk} /> : null}
+          </Pressable>
+        </Fragment>
       ))}
     </Sheet>
   );
@@ -41,7 +38,5 @@ const styles = StyleSheet.create({
     minHeight: 60,
     paddingHorizontal: 4,
   },
-  name: { fontFamily: fonts.bodySemiBold, fontSize: 22 },
-  tag: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 },
-  tagText: { fontFamily: fonts.bodySemiBold, fontSize: 14 },
+  name: { fontFamily: fonts.display, fontSize: 20, textTransform: 'uppercase', flexShrink: 1 },
 });

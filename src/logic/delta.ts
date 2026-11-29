@@ -21,8 +21,26 @@ export function formatWeight(kg: number): string {
   return kg === 0 ? 'BW' : String(kg);
 }
 
+/** { amount: "+2.5", unit: "kg" }, { amount: "+1", unit: "rep" }. */
+export function deltaParts(d: Delta): { amount: string; unit: string } {
+  const unit = d.kind === 'kg' ? 'kg' : d.amount === 1 ? 'rep' : 'reps';
+  return { amount: `+${d.amount}`, unit };
+}
+
 /** "+2.5 kg", "+1 rep", "+2 reps". */
 export function formatDelta(d: Delta): string {
-  if (d.kind === 'kg') return `+${d.amount} kg`;
-  return `+${d.amount} ${d.amount === 1 ? 'rep' : 'reps'}`;
+  const { amount, unit } = deltaParts(d);
+  return `${amount} ${unit}`;
+}
+
+/** The delta to shout about: any kg gain beats a reps gain, then the larger amount wins. Null if none. */
+export function biggestDelta(deltas: readonly (Delta | null)[]): Delta | null {
+  let best: Delta | null = null;
+  for (const d of deltas) {
+    if (d === null) continue;
+    if (best === null || (d.kind === 'kg' && best.kind === 'reps') || (d.kind === best.kind && d.amount > best.amount)) {
+      best = d;
+    }
+  }
+  return best;
 }

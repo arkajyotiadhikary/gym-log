@@ -49,3 +49,28 @@ export function BackIcon({ size, color }: IconProps) {
     </Svg>
   );
 }
+
+/** Outline of a gear with eight square-ish teeth, centred in a 24 × 24 box. */
+function gearOutline(): string {
+  const point = (degrees: number, radius: number) => {
+    const a = (degrees * Math.PI) / 180;
+    return `${(12 + radius * Math.cos(a)).toFixed(2)},${(12 + radius * Math.sin(a)).toFixed(2)}`;
+  };
+  const points: string[] = [];
+  for (let i = 0; i < 8; i++) {
+    const middle = i * 45;
+    points.push(point(middle - 15, 8), point(middle - 9, 11), point(middle + 9, 11), point(middle + 15, 8));
+  }
+  return `M${points.join('L')}Z`;
+}
+
+const GEAR = `${gearOutline()} M8.6,12a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0Z`;
+
+/** A solid gear with a hole in the middle. */
+export function GearIcon({ size, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d={GEAR} fill={color} fillRule="evenodd" />
+    </Svg>
+  );
+}

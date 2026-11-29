@@ -1,10 +1,10 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useDb } from '@/db/database';
 import { listProgress, type ProgressListItem } from '@/db/progress';
+import { Banner, Box } from '@/ui/flyer';
 import { formatDate } from '@/ui/formatDate';
 import { fonts, useTheme } from '@/ui/theme';
 
@@ -28,13 +28,11 @@ export function ProgressScreen() {
   );
 
   return (
-    <SafeAreaView edges={['top']} style={[styles.screen, { backgroundColor: theme.ground }]}>
+    <View style={[styles.screen, { backgroundColor: theme.ground }]}>
+      <Banner title="Progress" settings />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text accessibilityRole="header" style={[styles.title, { color: theme.ink }]}>
-          Progress
-        </Text>
         {items?.length === 0 ? (
-          <Text style={[styles.note, { color: theme.muted }]}>
+          <Text style={[styles.note, { color: theme.ink }]}>
             Finish a workout and its exercises show up here.
           </Text>
         ) : null}
@@ -45,24 +43,26 @@ export function ProgressScreen() {
             onPress={() =>
               router.push({ pathname: '/progress/[exerciseId]', params: { exerciseId: String(item.exerciseId) } })
             }
-            style={({ pressed }) => [styles.card, { backgroundColor: theme.surface, opacity: pressed ? 0.7 : 1 }]}>
-            <Text style={[styles.name, { color: theme.ink }]}>{item.name}</Text>
-            <Text style={[styles.note, { color: theme.muted }]}>
-              {item.sessionCount} {item.sessionCount === 1 ? 'session' : 'sessions'} · last on{' '}
-              {formatDate(item.lastDoneAt)}
-            </Text>
+            style={({ pressed }) => [styles.card, { opacity: pressed ? 0.7 : 1 }]}>
+            <Box innerStyle={styles.cardInner}>
+              <Text style={[styles.name, { color: theme.ink }]}>{item.name}</Text>
+              <Text style={[styles.note, { color: theme.muted }]}>
+                {item.sessionCount} {item.sessionCount === 1 ? 'session' : 'sessions'} · last on{' '}
+                {formatDate(item.lastDoneAt)}
+              </Text>
+            </Box>
           </Pressable>
         ))}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { width: '100%', maxWidth: 480, alignSelf: 'center', padding: 20, paddingBottom: 32 },
-  title: { fontFamily: fonts.numBold, fontSize: 64, lineHeight: 64, marginBottom: 24 },
-  card: { borderRadius: 14, marginBottom: 12, paddingHorizontal: 16, paddingVertical: 14, minHeight: 64 },
-  name: { fontFamily: fonts.bodySemiBold, fontSize: 20, marginBottom: 2 },
-  note: { fontFamily: fonts.body, fontSize: 16 },
+  content: { width: '100%', maxWidth: 480, alignSelf: 'center', padding: 12, paddingTop: 16, paddingBottom: 32 },
+  card: { marginBottom: 14 },
+  cardInner: { paddingHorizontal: 14, paddingVertical: 12, minHeight: 64 },
+  name: { fontFamily: fonts.display, fontSize: 18, textTransform: 'uppercase', marginBottom: 2 },
+  note: { fontFamily: fonts.body, fontSize: 16, lineHeight: 22 },
 });
